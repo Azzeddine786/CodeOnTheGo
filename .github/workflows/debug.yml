@@ -45,6 +45,8 @@ env:
 jobs:
   check_changes:
     name: Check for meaningful changes
+    # Forks have no self-hosted runner: the run would wait for one until it times out.
+    if: github.repository == 'appdevforall/CodeOnTheGo'
     runs-on: self-hosted
     outputs:
       must_build: ${{ steps.check.outputs.must_build }}
@@ -116,6 +118,8 @@ jobs:
 
   validate_branch:
     name: Validate branch and Jira ticket
+    # Forks have no self-hosted runner: the run would wait for one until it times out.
+    if: github.repository == 'appdevforall/CodeOnTheGo'
     runs-on: self-hosted
     outputs:
       branch_type: ${{ steps.classify.outputs.branch_type }}
