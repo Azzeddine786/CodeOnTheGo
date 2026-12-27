@@ -27,7 +27,7 @@ data class FileChange(val path: String, val before: String?, val after: String?)
 enum class ApplyResult { APPLIED, ALREADY_APPLIED, CONFLICT }
 
 /** The only door between agents and the disk: confined to the project root and blind to credentials. */
-class Workspace(root: File) {
+class Workspace(root: File, private val ide: IdeHooks? = null) {
 	val root: File = root.canonicalFile
 
 	init { require(this.root.isDirectory) { "Project folder not found: $root" } }
@@ -51,6 +51,11 @@ class Workspace(root: File) {
 
 	fun read(path: String): String? {
 		val f = resolve(path)
+		ide?.flush(f)
+		return readFile(f)
+	}
+
+	private fun readFile(f: File): String? {
 		if (!f.isFile) return null
 		if (f.length() > MAX_FILE) throw WorkspaceException("File is too large (${f.length()} bytes)")
 		val bytes = f.readBytes()
@@ -71,7 +76,7 @@ class Workspace(root: File) {
 
 	fun search(query: String, limit: Int = 60): List<String> = buildList {
 		for (p in files(root)) {
-			val text = try { read(p) } catch (e: WorkspaceException) { null } catch (e: IOException) { null } ?: continue
+			val text = try { readFile(File(root, p)) } catch (e: WorkspaceException) { null } catch (e: IOException) { null } ?: continue
 			text.lineSequence().forEachIndexed { i, l -> if (size < limit && l.contains(query, true)) add("$p:${i + 1}: ${l.trim().take(200)}") }
 			if (size >= limit) break
 		}
@@ -88,6 +93,7 @@ class Workspace(root: File) {
 		if (current != c.before) return ApplyResult.CONFLICT
 		val f = resolve(c.path)
 		if (c.after == null) { if (!f.delete()) throw IOException("Cannot delete ${c.path}") } else f.writeAtomically(c.after)
+		ide?.changed(f, c)
 		return ApplyResult.APPLIED
 	}
 

@@ -1,6 +1,7 @@
 package dev.warsha.engine
 
 import dev.warsha.engine.agents.AgentRole
+import dev.warsha.engine.agents.IdeHooks
 import dev.warsha.engine.agents.ApprovalMode
 import dev.warsha.engine.agents.RunConfig
 import dev.warsha.engine.agents.RunReport
@@ -69,7 +70,7 @@ class SupervisorTest {
 	private fun file(p: String) = File(root, p)
 	private fun config(mode: ApprovalMode = ApprovalMode.AUTO_SAFE, verify: List<String> = emptyList()) = RunConfig("Goal", root.path, true, mode, verify)
 	private fun supervisor(m: AiProvider, run: RunState, builder: BuildExecutor? = null, online: () -> Boolean = { true }) =
-		Supervisor(store, run, mapOf(ModelTier.STANDARD to ModelBinding(m, "m", 1.0, 5.0)), builder, online, retryBaseMs = 5)
+		Supervisor(store, run, mapOf(ModelTier.STANDARD to ModelBinding(m, "m", 1.0, 5.0)), IdeHooks.of(builder), online, retryBaseMs = 5)
 
 	@Test fun reviewGateHoldsUntilTheUserDecides() {
 		file("A.java").writeText("class A {}\n")
@@ -326,6 +327,6 @@ object CrashVictim {
 	@JvmStatic fun main(args: Array<String>) {
 		val store = RunStore(File(args[1]))
 		val run = store.create(RunConfig("Goal", args[0], true, ApprovalMode.AUTO_SAFE))
-		Supervisor(store, run, mapOf(ModelTier.STANDARD to ModelBinding(ScriptedModel(MOVES, delayMs = 400), "m")), null).execute()
+		Supervisor(store, run, mapOf(ModelTier.STANDARD to ModelBinding(ScriptedModel(MOVES, delayMs = 400), "m")), IdeHooks.of(null)).execute()
 	}
 }

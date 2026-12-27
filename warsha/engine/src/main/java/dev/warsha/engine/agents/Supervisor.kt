@@ -10,7 +10,7 @@ import dev.warsha.engine.ai.Message
 import dev.warsha.engine.ai.StopReason
 import dev.warsha.engine.ai.ToolResult
 import dev.warsha.engine.build.BuildDiagnostics
-import dev.warsha.engine.build.BuildExecutor
+import dev.warsha.engine.build.BuildUnavailableException
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -29,7 +29,7 @@ class Supervisor(
 	private val store: RunStore,
 	val run: RunState,
 	private val models: Map<ModelTier, ModelBinding>,
-	private val builder: BuildExecutor?,
+	private val ide: IdeHooks,
 	private val isOnline: () -> Boolean = { true },
 	private val clock: () -> Long = System::currentTimeMillis,
 	private val stallTimeoutMs: Long = 10 * 60_000L,
@@ -38,8 +38,8 @@ class Supervisor(
 ) {
 	private val lock = Any()
 	private val locks = FileLocks()
-	private val workspace = Workspace(File(run.config.projectDir))
-	private val tools = ToolBox(run, workspace, builder, locks, ::audit)
+	private val workspace = Workspace(File(run.config.projectDir), ide)
+	private val tools = ToolBox(run, workspace, ide, locks, ::audit)
 	private val stop = CancelToken()
 	private val active = ConcurrentHashMap<String, Pair<CancelToken, Long>>()
 	@Volatile private var pauseRequested = false
@@ -94,6 +94,7 @@ class Supervisor(
 		synchronized(lock) {
 			run.status = RunStatus.RUNNING
 			run.note = ""
+			if (ide.builder() != null) run.tasks.filter { it.status == TaskStatus.WAITING_BUILD }.forEach { it.status = TaskStatus.PENDING; store.save(run, it) }
 			if (run.tasks.isEmpty()) {
 				run.tasks.add(TaskState(ToolBox.PLAN_ID, "Plan", AgentRole.MANAGER, run.config.goal))
 				store.save(run, run.tasks.first())
@@ -130,12 +131,14 @@ class Supervisor(
 				val open = run.tasks.filter { !it.status.terminal }
 				if (active.isEmpty()) {
 					if (open.isEmpty()) {
-						if (run.tasks.any { it.role != AgentRole.MANAGER && it.status == TaskStatus.DONE } && run.verify != VerifyStatus.PASSED && run.verify != VerifyStatus.FAILED && run.config.verifyTasks.isNotEmpty() && builder != null) verifyNow = true
-						else return conclude()
+						if (run.tasks.any { it.role != AgentRole.MANAGER && it.status == TaskStatus.DONE } && run.verify != VerifyStatus.PASSED && run.verify != VerifyStatus.FAILED && run.config.verifyTasks.isNotEmpty() && (ide.builder() != null || ide.canBuildLater)) {
+							if (ide.builder() == null) return RunStatus.WAITING_BUILD
+							verifyNow = true
+						} else return conclude()
 					} else if (overBudget) {
 						run.note = "Token limit reached: ${run.usage.total} of ${run.tokenLimit}"
 						return RunStatus.BUDGET_EXCEEDED
-					} else if (open.none(::unblocked)) return RunStatus.WAITING_APPROVAL
+					} else if (open.none(::unblocked)) return if (open.any { it.status == TaskStatus.WAITING_APPROVAL }) RunStatus.WAITING_APPROVAL else RunStatus.WAITING_BUILD
 				}
 				if (!verifyNow) {
 					val ready = open.filter { unblocked(it) && !active.containsKey(it.id) && it.notBefore <= clock() }
@@ -150,9 +153,9 @@ class Supervisor(
 					onUpdate(run)
 				}
 			}
-			if (verifyNow) { verify(); continue }
+			if (verifyNow) { if (verify()) continue else return RunStatus.WAITING_BUILD }
 			finished.poll(250, TimeUnit.MILLISECONDS)?.let { active.remove(it) }
-			for ((id, e) in active) if (clock() - e.second > stallTimeoutMs && run.task(id)?.currentAction?.startsWith("run_gradle") != true) {
+			for ((id, e) in active) if (clock() - e.second > stallTimeoutMs && run.task(id)?.currentAction?.startsWith("run_") != true) {
 				audit("Supervisor", "stalled", id)
 				e.first.cancel()
 			}
@@ -170,7 +173,7 @@ class Supervisor(
 	}
 
 	private fun conclude(): RunStatus {
-		if (run.config.verifyTasks.isNotEmpty() && builder == null) run.verify = VerifyStatus.UNAVAILABLE
+		if (run.config.verifyTasks.isNotEmpty() && run.verify == VerifyStatus.NOT_RUN) run.verify = VerifyStatus.UNAVAILABLE
 		val failed = run.tasks.filter { it.status != TaskStatus.DONE && !it.id.startsWith(ToolBox.FIX_PREFIX) }
 		val status = if (failed.isNotEmpty() || run.verify == VerifyStatus.FAILED) RunStatus.FAILED else RunStatus.COMPLETED
 		audit("Supervisor", "finished", "$status verify=${run.verify} tokens=${run.usage.total}")
@@ -238,7 +241,7 @@ class Supervisor(
 			compact(t)
 			t.currentAction = "thinking"
 			onUpdate(run)
-			val r = model.provider.complete(AiRequest(model.model, ToolSpecs.system(t.role), t.messages.toList(), ToolSpecs.of(t.role)), cancel)
+			val r = model.provider.complete(AiRequest(model.model, ToolSpecs.system(t.role), t.messages.toList(), ToolSpecs.of(t.role, ide.canRunApp)), cancel)
 			active.computeIfPresent(t.id) { _, v -> v.first to clock() }
 			synchronized(lock) {
 				t.steps++
@@ -272,6 +275,12 @@ class Supervisor(
 						store.save(run, t)
 						return false
 					}
+					is Outcome.NeedsBuild -> {
+						t.status = TaskStatus.WAITING_BUILD
+						audit("Supervisor", "waiting-build", t.id)
+						store.save(run, t)
+						return false
+					}
 					is Outcome.Finished -> {
 						end(t, if (outcome.success) TaskStatus.DONE else TaskStatus.FAILED, outcome.summary, if (outcome.success) null else "The agent reported failure")
 						run.repairs.lastOrNull { it.taskId == t.id }?.summary = outcome.summary
@@ -297,7 +306,7 @@ class Supervisor(
 	private fun brief(t: TaskState): String = buildString {
 		if (t.role == AgentRole.MANAGER) {
 			append("Goal from the user:\n").append(run.config.goal).append("\n\n")
-			append(if (builder == null) "Build tools are not available on this device, so nothing can be compiled or tested here.\n" else "After the last task these Gradle tasks run automatically: ${run.config.verifyTasks}.\n")
+			append(if (ide.builder() == null && !ide.canBuildLater) "Build tools are not available on this device, so nothing can be compiled or tested here.\n" else "After the last task these Gradle tasks run automatically: ${run.config.verifyTasks}.\n")
 			append("\nProject files:\n").append(workspace.list(null, 200).joinToString("\n").ifEmpty { "(empty project)" })
 		} else {
 			append("Overall goal: ").append(run.config.goal).append("\n\nYour task: ").append(t.title).append("\n").append(t.instructions)
@@ -321,7 +330,8 @@ class Supervisor(
 
 	// ---- build and repair loop ----
 
-	private fun verify() {
+	/** @return false when the build could not start and has to wait for the editor. */
+	private fun verify(): Boolean {
 		synchronized(lock) {
 			val last = run.repairs.lastOrNull()?.let { run.task(it.taskId) }
 			if (run.verify == VerifyStatus.REPAIRING && last != null && last.status == TaskStatus.FAILED && last.applied.isEmpty()) {
@@ -329,14 +339,19 @@ class Supervisor(
 				run.verify = VerifyStatus.FAILED
 				run.note = "The repair agent found no fix: ${last.summary.ifBlank { last.error.orEmpty() }}"
 				save()
-				return
+				return true
 			}
 			run.verify = VerifyStatus.RUNNING
 			save()
 		}
-		val r = tools.build(run.config.verifyTasks, stop, "Supervisor")
+		val r = try {
+			tools.build(run.config.verifyTasks, stop, "Supervisor")
+		} catch (e: BuildUnavailableException) {
+			run.note = e.message.orEmpty()
+			return false
+		}
 		synchronized(lock) {
-			if (r.success) { run.verify = VerifyStatus.PASSED; run.repairs.lastOrNull()?.failureAfter = "fixed"; save(); return }
+			if (r.success) { run.verify = VerifyStatus.PASSED; run.repairs.lastOrNull()?.failureAfter = "fixed"; save(); return true }
 			val now = BuildDiagnostics.fingerprint(r.diagnostics)
 			run.repairs.lastOrNull()?.let { a ->
 				a.failureAfter = now
@@ -347,7 +362,7 @@ class Supervisor(
 				run.note = "Still failing after ${run.repairs.size} repair attempts: ${r.errors.firstOrNull()?.message ?: "see build output"}"
 				audit("Supervisor", "repair-limit", run.note)
 				save()
-				return
+				return true
 			}
 			run.verify = VerifyStatus.REPAIRING
 			val id = "${ToolBox.FIX_PREFIX}${run.repairs.size + 1}"
@@ -361,6 +376,7 @@ class Supervisor(
 			run.tasks.add(t)
 			store.save(run, t)
 		}
+		return true
 	}
 
 	/** A fix that leaves the same failure is undone, so failed guesses never pile up in the project. */

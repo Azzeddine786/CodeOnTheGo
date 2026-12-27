@@ -21,7 +21,18 @@ data class BuildResult(
 	val timedOut: Boolean = false,
 ) {
 	val errors get() = diagnostics.filter { it.severity == Severity.ERROR }
+
+	companion object {
+		/** For a build another component ran; only its output lines and outcome are known. */
+		fun fromOutput(success: Boolean, lines: List<String>, durationMs: Long, cancelled: Boolean = false, timedOut: Boolean = false): BuildResult {
+			val text = lines.joinToString("\n")
+			return BuildResult(success && !cancelled && !timedOut, if (success) 0 else 1, durationMs, BuildDiagnostics.parse(text), text, cancelled, timedOut)
+		}
+	}
 }
+
+/** The build could not start, which says nothing about the project: closed editor, or another build in the way. */
+class BuildUnavailableException(message: String) : RuntimeException(message)
 
 fun interface BuildExecutor {
 	fun build(request: BuildRequest, cancel: CancelToken, onLine: (String) -> Unit): BuildResult

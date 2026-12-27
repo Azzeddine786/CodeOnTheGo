@@ -18,11 +18,14 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 enum class RunStatus(val terminal: Boolean = false) {
 	READY, RUNNING, WAITING_APPROVAL, WAITING_NETWORK, PAUSED, BUDGET_EXCEEDED,
+
+	/** Everything left needs a build, and the project is not open in the editor. */
+	WAITING_BUILD,
 	COMPLETED(true), FAILED(true), CANCELLED(true),
 }
 
 enum class TaskStatus(val terminal: Boolean = false) {
-	PENDING, RUNNING, WAITING_APPROVAL, DONE(true), FAILED(true), SKIPPED(true), CANCELLED(true),
+	PENDING, RUNNING, WAITING_APPROVAL, WAITING_BUILD, DONE(true), FAILED(true), SKIPPED(true), CANCELLED(true),
 }
 
 enum class ApprovalMode {

@@ -17,9 +17,9 @@ enum class AgentRole(val title: String, val tier: ModelTier, val brief: String, 
 	),
 	ARCHITECT("Architect", ModelTier.STANDARD, "Analyse structure, dependencies and conflicts. Report concrete findings with file paths. You cannot edit.", *READ, "finish"),
 	DEVELOPER("Android Developer", ModelTier.STANDARD, "Implement the task in Java, Kotlin and XML, matching the conventions already in the project.", *READ, *WRITE, "run_gradle", "finish"),
-	GRADLE("Gradle Build", ModelTier.STANDARD, "Fix build failures at their cause. Never silence an error by deleting features, tests or checks.", *READ, *WRITE, "run_gradle", "finish"),
+	GRADLE("Gradle Build", ModelTier.STANDARD, "Fix build failures at their cause. Never silence an error by deleting features, tests or checks.", *READ, *WRITE, "run_gradle", *RUN, "finish"),
 	UI_UX("UI/UX", ModelTier.STANDARD, "Improve layouts, resources, RTL support and responsiveness. Use start/end, string resources and 48dp targets. Keep the existing look unless told otherwise.", *READ, *WRITE, "finish"),
-	QA("QA Testing", ModelTier.STANDARD, "Write meaningful tests and run them. Report failures exactly as they happened.", *READ, *WRITE, "run_gradle", "finish"),
+	QA("QA Testing", ModelTier.STANDARD, "Write meaningful tests and run them. When the app can be run, launch it and read its log. Report failures exactly as they happened.", *READ, *WRITE, "run_gradle", *RUN, "finish"),
 	SECURITY("Security", ModelTier.STANDARD, "Review permissions, exported components, network security, dependencies and secrets. You cannot edit; report each risk with its file.", *READ, "scan_secrets", "finish"),
 	PERFORMANCE("Performance", ModelTier.STANDARD, "Find main-thread work, leaks, heavy layouts and battery drains by reading code. You cannot measure at runtime, so say what needs profiling.", *READ, "finish"),
 	RELEASE("Release Manager", ModelTier.ECONOMY, "Inspect built artifacts, versions and signing state. Never state that something is ready unless the audit says so.", *READ, "audit_release", "finish"),
@@ -28,6 +28,7 @@ enum class AgentRole(val title: String, val tier: ModelTier, val brief: String, 
 
 private val READ get() = arrayOf("list_files", "read_file", "search_text")
 private val WRITE get() = arrayOf("edit_file", "write_file", "delete_file")
+private val RUN get() = arrayOf("run_app", "read_app_log")
 
 internal object ToolSpecs {
 	private fun str(d: String) = mapOf("type" to "string", "description" to d)
@@ -42,6 +43,8 @@ internal object ToolSpecs {
 		spec("write_file", "Create a file or replace it completely.", mapOf("path" to str("Relative path"), "content" to str("Full content")), listOf("path", "content")),
 		spec("delete_file", "Propose deleting a file. The user must approve.", mapOf("path" to str("Relative path")), listOf("path")),
 		spec("run_gradle", "Run Gradle tasks on the real project and return structured errors. Pending edits are submitted first.", mapOf("tasks" to mapOf("type" to "array", "items" to mapOf("type" to "string"))), listOf("tasks")),
+		spec("run_app", "Build, install and launch the app on this device. The user must confirm the installation, so use it sparingly.", emptyMap(), emptyList()),
+		spec("read_app_log", "Read the recent log of the launched app, including crash stack traces.", emptyMap(), emptyList()),
 		spec("scan_secrets", "Scan all project files for exposed credentials.", emptyMap(), emptyList()),
 		spec("audit_release", "Inspect the newest built APK or AAB and return the release readiness report.", emptyMap(), emptyList()),
 		spec("finish", "End the task and submit pending edits.", mapOf("summary" to str("What was done and what was not, in the language of the goal"), "success" to mapOf("type" to "boolean")), listOf("summary", "success")),
@@ -61,7 +64,7 @@ internal object ToolSpecs {
 		),
 	).associateBy { it.name }
 
-	fun of(role: AgentRole): List<ToolSpec> = role.tools.map { all.getValue(it) }
+	fun of(role: AgentRole, canRunApp: Boolean): List<ToolSpec> = role.tools.filter { canRunApp || it !in RUN }.map { all.getValue(it) }
 
 	fun system(role: AgentRole) = """
 		You are the ${role.title} agent inside an Android IDE that runs on a phone. ${role.brief}

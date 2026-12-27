@@ -4,9 +4,9 @@ import dev.warsha.engine.CancelToken
 import dev.warsha.engine.ai.ToolCall
 import dev.warsha.engine.artifact.ArtifactInspector
 import dev.warsha.engine.build.BuildDiagnostics
-import dev.warsha.engine.build.BuildExecutor
 import dev.warsha.engine.build.BuildRequest
 import dev.warsha.engine.build.BuildResult
+import dev.warsha.engine.build.BuildUnavailableException
 import dev.warsha.engine.build.GradleRunner
 import dev.warsha.engine.json.asArr
 import dev.warsha.engine.json.asObj
@@ -21,6 +21,7 @@ import java.io.IOException
 internal sealed class Outcome {
 	class Result(val text: String, val isError: Boolean = false) : Outcome()
 	object NeedsApproval : Outcome()
+	object NeedsBuild : Outcome()
 	class Finished(val summary: String, val success: Boolean) : Outcome()
 	class Plan(val tasks: List<TaskState>) : Outcome()
 }
@@ -37,7 +38,7 @@ internal class FileLocks {
 internal class ToolBox(
 	private val run: RunState,
 	private val workspace: Workspace,
-	private val builder: BuildExecutor?,
+	private val ide: IdeHooks,
 	private val locks: FileLocks,
 	private val audit: (actor: String, action: String, detail: String) -> Unit,
 ) {
@@ -49,7 +50,7 @@ internal class ToolBox(
 		val signature = sha256(call.name + call.args)
 		val n = (task.repeats[signature] ?: 0) + 1
 		task.repeats[signature] = n
-		if (n > 3 && call.name !in setOf("finish", "run_gradle")) return error("This exact call was already made ${n - 1} times. Change your approach or finish with success=false.")
+		if (n > 3 && call.name !in setOf("finish", "run_gradle", "run_app", "read_app_log")) return error("This exact call was already made ${n - 1} times. Change your approach or finish with success=false.")
 		return try {
 			when (call.name) {
 				"list_files" -> Outcome.Result(workspace.list(call.args.str("dir")).joinToString("\n").ifEmpty { "(no files)" })
@@ -59,6 +60,8 @@ internal class ToolBox(
 				"write_file" -> workspace.normalize(arg(call, "path")).let { propose(task, it, arg(call, "content")) }
 				"delete_file" -> workspace.normalize(arg(call, "path")).let { if (current(task, it) == null) error("File does not exist: $it") else propose(task, it, null) }
 				"run_gradle" -> gradle(task, call.args["tasks"].asArr().map { it.toString() }, cancel)
+				"run_app" -> runApp(task, cancel)
+				"read_app_log" -> Outcome.Result(ide.appLog()?.let(SecretScanner::redact) ?: "No log was received from the app.")
 				"scan_secrets" -> scanSecrets()
 				"audit_release" -> auditRelease()
 				"finish" -> finish(task, arg(call, "summary"), call.args.bool("success") != false)
@@ -158,16 +161,30 @@ internal class ToolBox(
 
 	private fun gradle(task: TaskState, tasks: List<String>, cancel: CancelToken): Outcome {
 		if (tasks.isEmpty() || tasks.any { !GradleRunner.TASK_NAME.matches(it) }) return error("Give Gradle task names only, without options.")
-		if (builder == null) return error("Build tools are not available on this device. Do not claim the project builds; say it was not verified.")
 		commit(task)?.let { return it }
-		val r = build(tasks, cancel, task.role.title)
+		val r = try {
+			build(tasks, cancel, task.role.title)
+		} catch (e: BuildUnavailableException) {
+			return if (ide.canBuildLater) Outcome.NeedsBuild else error("Build tools are not available on this device. Do not claim the project builds; say it was not verified.")
+		}
 		return Outcome.Result(describe(r), !r.success)
+	}
+
+	private fun runApp(task: TaskState, cancel: CancelToken): Outcome {
+		commit(task)?.let { return it }
+		if (ide.builder() == null) return if (ide.canBuildLater) Outcome.NeedsBuild else error("The app cannot be run here.")
+		return synchronized(buildLock) {
+			audit(task.role.title, "run-app", "")
+			val r = ide.runApp(cancel)
+			audit(task.role.title, "run-app-result", r.message)
+			Outcome.Result(SecretScanner.redact(r.message), !r.started)
+		}
 	}
 
 	fun build(tasks: List<String>, cancel: CancelToken, actor: String): BuildResult = synchronized(buildLock) {
 		cancel.check()
 		audit(actor, "gradle", tasks.joinToString(" "))
-		val r = builder!!.build(BuildRequest(workspace.root, tasks), cancel) {}
+		val r = (ide.builder() ?: throw BuildUnavailableException("No build tools")).build(BuildRequest(workspace.root, tasks), cancel) {}
 		cancel.check()
 		audit(actor, "gradle-result", if (r.success) "SUCCESS in ${r.durationMs} ms" else "FAILED (exit ${r.exitCode}), ${r.errors.size} errors")
 		r
@@ -203,7 +220,7 @@ internal class ToolBox(
 	}
 
 	private fun auditRelease(): Outcome {
-		val f = ArtifactInspector.findOutputs(workspace.root).firstOrNull() ?: return error("No APK or AAB has been built in this project.")
+		val f = ide.outputs(workspace.root).firstOrNull() ?: return error("No APK or AAB has been built in this project.")
 		return Outcome.Result(ReleaseAudit.run(ArtifactInspector.inspect(f)).toMarkdown())
 	}
 
