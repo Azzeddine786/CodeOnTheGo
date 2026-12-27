@@ -6,11 +6,14 @@ Usage: warsha-smoke.py <app.apk> <unsigned sample.apk>
 """
 
 import base64
+import json
 import re
 import subprocess
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 PKG = "org.appdevforall.codeonthego"
@@ -95,6 +98,140 @@ def screen(name, component, *extras, expect=None):
     return seen
 
 
+class Model(BaseHTTPRequestHandler):
+    """A scripted OpenAI-compatible server. The app cannot tell it from a real one, but it proves nothing about a real model's answers."""
+
+    SECRET = "smoke-secret-4711"
+    calls = []
+    stalled = threading.Event()
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        self.answer("application/json", json.dumps({"data": [{"id": "scripted-model"}]}))
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        tools = {t["function"]["name"] for t in request.get("tools", [])}
+        done = sum(bool(m.get("tool_calls")) for m in request["messages"])
+        role = "planner" if "submit_plan" in tools else "developer"
+        self.calls.append((time.time(), role, done, self.headers.get("Authorization") == f"Bearer {self.SECRET}"))
+        if role == "planner":
+            call = ("submit_plan", {"tasks": [{"id": "greet", "title": "Change the greeting", "role": "DEVELOPER", "instructions": "Edit app/src/main/java/Hello.kt", "depends_on": []}]})
+        elif done == 0:
+            call = ("read_file", {"path": "app/src/main/java/Hello.kt"})
+        elif done == 1:
+            call = ("edit_file", {"path": "app/src/main/java/Hello.kt", "old_text": "Hello", "new_text": "Marhaba"})
+        else:
+            if not self.stalled.is_set():
+                self.stalled.set()
+                time.sleep(90)  # the app is killed meanwhile
+                return
+            call = ("finish", {"summary": "The greeting is changed.", "success": True})
+        delta = {"tool_calls": [{"index": 0, "id": f"c{len(self.calls)}", "function": {"name": call[0], "arguments": json.dumps(call[1])}}]}
+        chunks = [{"choices": [{"delta": delta}]}, {"choices": [{"delta": {}, "finish_reason": "tool_calls"}], "usage": {"prompt_tokens": 100, "completion_tokens": 10}}]
+        self.answer("text/event-stream", "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n")
+
+    def answer(self, kind, body):
+        data = body.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def scroll_to(text, tries=9):
+    for _ in range(tries):
+        n = find(lambda n: text.lower() in (n.get("text") or "").lower(), tries=1)
+        if n is not None:
+            return n
+        sh("input swipe 540 1500 540 800 250")
+        time.sleep(1)
+    print(f"not on screen: {text}; seen: {' | '.join(texts())[:600]}")
+    return None
+
+
+def wait(condition, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if condition():
+            return True
+        time.sleep(1)
+    return False
+
+
+def agents(ui):
+    """Provider set-up, a run with the screen off, a killed process, the review and the real edit."""
+    server = ThreadingHTTPServer(("127.0.0.1", 8080), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    adb("reverse", "tcp:8080", "tcp:8080")
+    project, source = "/sdcard/CodeOnTheGoProjects/Smoke", "app/src/main/java/Hello.kt"
+    sh(f"mkdir -p {project}/app/src/main/java")
+    sh(f"""echo 'include(":app")' > {project}/settings.gradle.kts; echo 'fun greet() = "Hello"' > {project}/{source}""")
+    text = lambda: sh(f"cat {project}/{source}")
+
+    sh(f"am start -W -n {ui}.AiSettingsActivity"); time.sleep(3)
+    tap(scroll_to("Anthropic"))
+    tap(scroll_to("compatible"))
+    time.sleep(1)
+    tap([n for n in nodes() if n.get("class") == "android.widget.EditText"][1])
+    sh(f"input text {Model.SECRET}")
+    tap(scroll_to("Save and test connection"))
+    time.sleep(4)
+    tap(scroll_to("Not chosen"))
+    choice = scroll_to("scripted-model", tries=2)
+    report("provider", choice is not None, "models listed by the server appear in the app")
+    if choice is None:
+        return
+    tap(choice)
+    leaks = sh(f"grep -rl {Model.SECRET} /data/data/{PKG}")
+    report("key-is-encrypted", not leaks, leaks or "the key is in no file of the app as plain text")
+
+    sh(f"am start -W -n {ui}.AgentsActivity --es project {project}"); time.sleep(4)
+    tap([n for n in nodes() if n.get("class") == "android.widget.EditText"][0])
+    sh("input text 'Change%sthe%sgreeting'")
+    tap(scroll_to("Send project files to"))
+    picture("agents-new")
+    tap(scroll_to("Start"))
+    sh("input keyevent KEYCODE_SLEEP")
+    report("runs-with-screen-off", Model.stalled.wait(60), f"requests: {[(r, d) for _, r, d, _ in Model.calls]}")
+    print("notification", "warsha.progress" in sh("dumpsys notification --noredact"))
+    report("key-reaches-provider", bool(Model.calls) and all(c[3] for c in Model.calls), "")
+
+    old, before = alive(), len(Model.calls)
+    killed = time.time()
+    sh(f"kill -9 {old}")
+    resumed = wait(lambda: len(Model.calls) > before, 240)
+    detail = f"pid {old} -> {alive()}"
+    if resumed:
+        t, role, done, _ = Model.calls[before]
+        detail += f", continued after {t - killed:.0f}s as {role} at step {done}, without anybody touching the phone"
+    report("resumes-after-kill", resumed and Model.calls[before][2] == 2, detail)
+    if not resumed:
+        print(sh("dumpsys jobscheduler " + PKG)[:3000])
+        print("\n".join(l for l in sh("logcat -d").splitlines() if PKG in l)[-5000:])
+        return
+
+    sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard"); time.sleep(2)
+    report("nothing-changed-before-approval", "Hello" in text(), text())
+    sh(f"am start -W -n {ui}.AgentsActivity --es project {project}"); time.sleep(5)
+    picture("agents-waiting")
+    review = scroll_to("Review changes")
+    report("asks-for-review", review is not None, "")
+    if review is None:
+        return
+    tap(review); time.sleep(3)
+    picture("review")
+    tap(scroll_to("Approve selected"))
+    report("edit-applied-after-approval", wait(lambda: "Marhaba" in text(), 20), text())
+    time.sleep(4)
+    seen = texts()
+    report("waits-for-the-editor-to-build", any("Waiting for the project to open" in t for t in seen), " | ".join(seen)[:700])
+    picture("agents-after")
+
+
 def main():
     app, sample = sys.argv[1:3]
     print("abis", sh("getprop ro.product.cpu.abilist"), "android", sh("getprop ro.build.version.release"))
@@ -162,6 +299,12 @@ def main():
     time.sleep(5)
     report("background-service", bool(alive()) and crashes() == before, "started and stopped by itself: " + str("AgentService" not in sh(f"dumpsys activity services {PKG}")))
     print(crashes()[len(before):][:5000])
+
+    try:
+        agents(ui)
+    except Exception as e:  # a missing view must not hide the results so far
+        report("agents-scenario", False, repr(e) + " | " + " | ".join(texts())[:600])
+    report("no-crash", not crashes(), crashes()[:5000])
 
     print("@@ERRORS")
     print("\n".join(l for l in sh("logcat -d *:E").splitlines() if "warsha" in l.lower() or PKG in l)[:6000])
