@@ -149,9 +149,10 @@ class AgentService : Service() {
 		private const val ACTION_RUN = "run"
 		private const val ACTION_PAUSE = "pause"
 		private const val ACTION_RESUME = "resume"
-		private const val CHANNEL_PROGRESS = "progress"
-		private const val CHANNEL_ATTENTION = "attention"
-		private const val PROGRESS_ID = 1
+		private const val CHANNEL_PROGRESS = "warsha.progress"
+		private const val CHANNEL_ATTENTION = "warsha.attention"
+		// Out of the way of the terminal, which numbers its notifications from 1.
+		private const val PROGRESS_ID = 0x57415253
 		private const val MAX_AWAKE_MS = 6 * 3600_000L
 		internal const val WATCHDOG_MS = 15 * 60_000L
 		private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
