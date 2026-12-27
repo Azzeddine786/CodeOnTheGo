@@ -6,6 +6,7 @@ name: Warsha APK
 on:
   push:
     branches: ["warsha/**"]
+    paths-ignore: ["docs/**", "scripts/warsha-smoke*", ".github/workflows/warsha-smoke.yml"]
   workflow_dispatch:
 
 permissions:
