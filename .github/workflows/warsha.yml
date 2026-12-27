@@ -27,8 +27,8 @@ env:
     --add-opens java.base/java.lang=ALL-UNNAMED
     --add-opens java.base/java.util=ALL-UNNAMED
     --add-opens java.base/java.io=ALL-UNNAMED
-  # Optional. Without them the APK carries the debug key of this one run, and the next build can only
-  # be installed after uninstalling the previous one.
+  # Optional. Without them the APK carries signing/debug.keystore, which is public: anybody could sign
+  # an update for it, so do not hand such an APK out.
   IDE_SIGNING_KEY_BIN: ${{ secrets.IDE_SIGNING_KEY_BIN }}
   IDE_SIGNING_ALIAS: ${{ secrets.IDE_SIGNING_ALIAS }}
   IDE_SIGNING_STORE_PASS: ${{ secrets.IDE_SIGNING_STORE_PASS }}
@@ -57,25 +57,8 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "cmake;3.31.6" "ndk;29.0.14206865" > /dev/null
 
-      # The google-services plugin refuses to configure without this file. The values belong to no
-      # Firebase project, so nothing can be reported anywhere.
       - name: Create a placeholder google-services.json
-        run: |
-          python3 - <<'PY'
-          import json
-          config = {
-              "project_info": {"project_number": "000000000000", "project_id": "warsha-placeholder"},
-              "client": [{
-                  "client_info": {
-                      "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
-                      "android_client_info": {"package_name": "org.appdevforall.codeonthego"},
-                  },
-                  "api_key": [{"current_key": "AIza" + "0" * 35}],
-              }],
-              "configuration_version": "1",
-          }
-          json.dump(config, open("app/google-services.json", "w"))
-          PY
+        run: python3 scripts/warsha-google-services.py
 
       # GITHUB_ACTIONS=false selects the build a developer's machine makes; app/build.gradle.kts keeps
       # an upload pipeline behind the variable.
@@ -91,7 +74,19 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: warsha-apk
-          path: app/build/outputs/apk/**/*.apk
+          path: app/build/outputs/apk/v8/debug/*.apk
+          if-no-files-found: error
+
+      - name: Build the small APK
+        run: >-
+          GITHUB_ACTIONS=false ./gradlew :app:assembleV8Small
+          $GRADLE_LIMITS "-Dorg.gradle.jvmargs=$GRADLE_HEAP"
+
+      - name: Upload the small APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: warsha-small-apk
+          path: app/build/outputs/apk/v8/small/*.apk
           if-no-files-found: error
 
       - name: Test the bridge between Warsha and the IDE

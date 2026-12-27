@@ -88,6 +88,7 @@ private val modulesWithoutAbiFlavors =
  */
 private const val INSTRUMENTATION_BUILD_TYPE = "instrumentation"
 private const val PROFILEABLE_BUILD_TYPE = "profileable"
+private const val SMALL_BUILD_TYPE = "small"
 
 /**
  * Whether the given variant has bundled assets or not.
@@ -98,7 +99,7 @@ private const val PROFILEABLE_BUILD_TYPE = "profileable"
 fun hasBundledAssets(variant: Variant): Boolean =
 	when (variant.buildType) {
 		INSTRUMENTATION_BUILD_TYPE -> true
-		PROFILEABLE_BUILD_TYPE -> false
+		PROFILEABLE_BUILD_TYPE, SMALL_BUILD_TYPE -> false
 		else -> !variant.debuggable
 	}
 

@@ -17,21 +17,23 @@ git push -u origin warsha/merge
    إذا دفعت بـPersonal Access Token فيجب أن يملك صلاحية `workflow`، لأن الفرع يضيف ملف بناء.
 
 4. الدفع إلى أي فرع يبدأ بـ`warsha/` يشغّل **Warsha APK**. النواتج:
-   - `warsha-apk`: التطبيق.
+   - `warsha-small-apk`: التطبيق بحجم صغير.
+   - `warsha-apk`: نسخة التصحيح (Debug)، أكبر حجماً.
    - `warsha-tools-arm64`: أدوات البناء للهاتف (JDK وSDK وGradle).
    - `warsha-reports`: تقارير الاختبارات.
 
-لا يحتاج البناء أي Secrets. بدونها يُوقَّع كل بناء بمفتاح تجريبي مختلف، فتحتاج حذف النسخة السابقة قبل التثبيت. لتفادي ذلك أضف الأسرار الأربعة: `IDE_SIGNING_KEY_BIN` ‏(Keystore بصيغة Base64) و`IDE_SIGNING_ALIAS` و`IDE_SIGNING_STORE_PASS` و`IDE_SIGNING_KEY_PASS`.
+لا يحتاج البناء أي Secrets. بدونها يُوقَّع APK بالمفتاح التجريبي `signing/debug.keystore` المنشور مع المصدر، فتُثبَّت النسخ فوق بعضها، لكن أي شخص يستطيع توقيع تحديث مزيف به. قبل إعطاء التطبيق لغيرك أضف الأسرار الأربعة: `IDE_SIGNING_KEY_BIN` ‏(Keystore بصيغة Base64) و`IDE_SIGNING_ALIAS` و`IDE_SIGNING_STORE_PASS` و`IDE_SIGNING_KEY_PASS`.
 
 ## 2. على حاسوبك
 
 المتطلبات: JDK 21، ذاكرة 16 غيغابايت، ومن Android SDK:‏ `platforms;android-36` و`build-tools;36.0.0` و`cmake;3.31.6` و`ndk;29.0.14206865`.
 
-إضافة Google Services ترفض العمل دون `app/google-services.json`. الخطوة `Create a placeholder google-services.json` في `.github/workflows/warsha.yml` تنشئ ملفاً لا يخص أي مشروع حقيقي.
+لفتح المشروع في Android Studio اتبع [START-HERE.md](START-HERE.md). إضافة Google Services ترفض العمل دون `app/google-services.json`؛ ينشئ `python3 scripts/warsha-google-services.py` ملفاً لا يخص أي مشروع حقيقي.
 
 ```sh
 ./gradlew :warsha:engine:test          # المحرك وحده، بلا هاتف
 ./gradlew :app:testV8DebugUnitTest --tests "org.appdevforall.codeonthego.warsha.*"
+./gradlew :app:assembleV8Small         # الأصغر: app/build/outputs/apk/v8/small
 ./gradlew :app:assembleV8Debug         # app/build/outputs/apk/v8/debug
 ./gradlew :app:assembleV8Assets        # app/build/outputs/assets/assets-arm64-v8a.zip
 ```

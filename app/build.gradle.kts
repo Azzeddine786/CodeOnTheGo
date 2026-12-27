@@ -118,6 +118,15 @@ android {
 			manifestPlaceholders["sentryDsn"] = glitchtipDsn
 			signingConfig = signingConfigs.getByName("debug")
 		}
+		// Shrunk like release, but without the on-device JDK, SDK and Gradle: as in debug builds, they
+		// come from assets-<abi>.zip in the phone's Download folder.
+		create("small") {
+			initWith(getByName("release"))
+			isDefault = true
+			matchingFallbacks += "release"
+			manifestPlaceholders["sentryDsn"] = glitchtipDsn
+			signingConfig = signingConfigs.getByName("debug")
+		}
 	}
 
 	testOptions {
@@ -148,6 +157,10 @@ android {
 			manifest.srcFile("src/androidTest/AndroidManifest.xml")
 		}
 		getByName("profileable") {
+			java.srcDir("src/release/java")
+			kotlin.srcDir("src/release/java")
+		}
+		getByName("small") {
 			java.srcDir("src/release/java")
 			kotlin.srcDir("src/release/java")
 		}
@@ -212,6 +225,11 @@ android {
 			pickFirsts += "META-INF/thirdparty-LICENSE"
 			pickFirsts += "META-INF/FastDoubleParser-NOTICE"
 			pickFirsts += "META-INF/thirdparty-NOTICE"
+		}
+
+		dex {
+			// AGP stores dex uncompressed from minSdk 28 on, which makes the APK much larger.
+			useLegacyPackaging = true
 		}
 
 		jniLibs {

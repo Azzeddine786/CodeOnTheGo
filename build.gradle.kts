@@ -150,7 +150,8 @@ subprojects {
 }
 
 spotless {
-	ratchetFrom = "origin/stage"
+	// A source archive has no Git history to compare with.
+	if (rootDir.resolve(".git").exists()) ratchetFrom = "origin/stage"
 
 	// Common directories to exclude
 	// These mainly contain module that are external and huge, but are built from source

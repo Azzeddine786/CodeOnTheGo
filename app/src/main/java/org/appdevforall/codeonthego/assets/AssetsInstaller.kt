@@ -22,7 +22,7 @@ sealed interface AssetsInstaller {
 		private val USE_BUNDLED_ASSETS =
 			when (BuildConfig.BUILD_TYPE) {
 				"instrumentation" -> true
-				"profileable" -> false
+				"profileable", "small" -> false
 				else -> !BuildConfig.DEBUG
 			}
 
