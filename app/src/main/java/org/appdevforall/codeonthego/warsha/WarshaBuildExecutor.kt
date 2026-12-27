@@ -25,6 +25,24 @@ import org.appdevforall.codeonthego.tooling.api.messages.result.TaskExecutionRes
 import org.appdevforall.codeonthego.tooling.api.messages.result.TaskExecutionResult.Failure
 import java.util.concurrent.ExecutionException
 
+private const val POLL_MS = 200L
+
+internal fun now() = System.nanoTime() / 1_000_000
+
+/** Waits for a sync or the user's own build to end; there is one Gradle build at a time. False once [deadline] has passed. */
+internal suspend fun BuildService.awaitFreeSlot(
+	deadline: Long,
+	cancel: CancelToken,
+): Boolean {
+	while (isBuildInProgress) {
+		cancel.check()
+		if (now() > deadline) return false
+		delay(POLL_MS)
+	}
+	cancel.check()
+	return true
+}
+
 /**
  * Runs agent and build-center builds through the IDE's own Gradle service, as internal builds: the
  * editor's Run button and build sheet stay out of it.
@@ -50,13 +68,7 @@ internal class WarshaBuildExecutor(
 			saveEditors()
 			var result: BuildResult? = null
 			while (result == null) {
-				// One Gradle build at a time: wait for a sync or the user's own build to end.
-				while (service.isBuildInProgress) {
-					cancel.check()
-					if (now() > deadline) throw BuildUnavailableException("Another build did not finish in time")
-					delay(POLL_MS)
-				}
-				cancel.check()
+				if (!service.awaitFreeSlot(deadline, cancel)) throw BuildUnavailableException("Another build did not finish in time")
 				result = runOnce(request, cancel, deadline, onLine)
 			}
 			result
@@ -124,10 +136,7 @@ internal class WarshaBuildExecutor(
 		)
 	}
 
-	private fun now() = System.nanoTime() / 1_000_000
-
 	private companion object {
-		const val POLL_MS = 200L
 		const val MAX_LINES = 4000
 
 		/** Failures of the service or of an unsynced project. Agents must not try to repair code for these. */

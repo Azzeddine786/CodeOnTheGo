@@ -737,6 +737,7 @@ open class EditorHandlerActivity :
 			view.markAsSaved()
 			fileTimestamps[file.absolutePath] = timestamp
 			updateTabs()
+			editorViewModel.areFilesModified = hasUnsavedFiles()
 		}
 	}
 

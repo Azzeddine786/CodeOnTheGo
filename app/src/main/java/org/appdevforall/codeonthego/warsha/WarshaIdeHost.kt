@@ -154,11 +154,13 @@ class WarshaIdeHost private constructor(
 
 		private fun isOpen() = openProject()?.canonicalFile == root
 
+		private fun buildService() = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService
+
 		override val canBuildLater = true
 
 		override fun builder(): BuildExecutor? {
 			if (!isOpen() || IProjectManager.getInstance().workspace == null) return null
-			val service = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService ?: return null
+			val service = buildService() ?: return null
 			if (!service.isToolingServerStarted()) return null
 			return WarshaBuildExecutor(
 				service = service,
@@ -220,12 +222,13 @@ class WarshaIdeHost private constructor(
 
 		override fun runApp(cancel: CancelToken): AppRun =
 			runBlocking {
-				val launch = async(Dispatchers.Default) { IDEApiFacade.runApp() }
-				var waited = 0L
-				while (launch.isActive && !cancel.isCancelled && waited < RUN_APP_TIMEOUT_MS) {
-					delay(POLL_MS)
-					waited += POLL_MS
+				val deadline = now() + RUN_APP_TIMEOUT_MS
+				// During a user's build the Run action means "cancel it".
+				if (!isOpen() || buildService()?.awaitFreeSlot(deadline, cancel) != true) {
+					return@runBlocking AppRun(false, "The editor is not ready to run the app")
 				}
+				val launch = async(Dispatchers.Default) { IDEApiFacade.runApp() }
+				while (launch.isActive && !cancel.isCancelled && now() < deadline) delay(POLL_MS)
 				if (launch.isActive) {
 					launch.cancel()
 					return@runBlocking AppRun(false, "The app was not launched in time. The editor must be on screen and the installation confirmed.")
