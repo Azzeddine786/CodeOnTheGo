@@ -145,6 +145,19 @@ class RunState(val id: String, val config: RunConfig, val createdAt: Long) {
 	val tasks = CopyOnWriteArrayList<TaskState>()
 	val repairs = CopyOnWriteArrayList<RepairAttempt>()
 	val failedPatches = LinkedHashSet<String>()
+	private var restarts = 0
+	private var tokensAtRestart = -1L
+
+	/**
+	 * Call before continuing on its own a run whose process died. False once that happened [MAX_RESTARTS] times
+	 * without any progress: another try would most likely end the process again, right when the app is opened.
+	 */
+	fun mayRestart(): Boolean {
+		if (status != RunStatus.RUNNING) return true
+		restarts = if (usage.total == tokensAtRestart) restarts + 1 else 1
+		tokensAtRestart = usage.total
+		return restarts <= MAX_RESTARTS
+	}
 
 	fun task(id: String) = tasks.firstOrNull { it.id == id }
 
@@ -161,6 +174,7 @@ class RunState(val id: String, val config: RunConfig, val createdAt: Long) {
 		"id" to id, "createdAt" to createdAt, "status" to status.name, "verify" to verify.name, "tokenLimit" to tokenLimit, "cost" to cost, "note" to note,
 		"usage" to listOf(usage.input, usage.output, usage.cached), "taskIds" to tasks.map { it.id },
 		"repairs" to repairs.map { it.toJson() }, "failedPatches" to failedPatches,
+		"restarts" to restarts, "tokensAtRestart" to tokensAtRestart,
 		"config" to config.run {
 			mapOf(
 				"goal" to goal, "projectDir" to projectDir, "consent" to consentToSendFiles, "approval" to approval.name, "verifyTasks" to verifyTasks,
@@ -170,6 +184,8 @@ class RunState(val id: String, val config: RunConfig, val createdAt: Long) {
 	)
 
 	companion object {
+		const val MAX_RESTARTS = 3
+
 		fun fromJson(m: Map<String, Any?>, loadTask: (String) -> TaskState): RunState {
 			val c = m["config"].asObj()
 			val config = RunConfig(
@@ -182,6 +198,8 @@ class RunState(val id: String, val config: RunConfig, val createdAt: Long) {
 				tokenLimit = m.long("tokenLimit")!!
 				cost = (m["cost"] as? Number)?.toDouble()
 				note = m.str("note").orEmpty()
+				restarts = m.long("restarts")?.toInt() ?: 0
+				tokensAtRestart = m.long("tokensAtRestart") ?: -1
 				m["usage"].asArr().map { (it as Number).toLong() }.let { usage = Usage(it[0], it[1], it[2]) }
 				m["taskIds"].asArr().mapTo(tasks) { loadTask(it as String) }
 				m["repairs"].asArr().mapTo(repairs) { RepairAttempt.fromJson(it) }

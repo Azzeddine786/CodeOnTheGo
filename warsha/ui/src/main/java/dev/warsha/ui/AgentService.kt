@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Runs agent work in the foreground, one run at a time and the rest queued. All state is on disk, so when the
- * system kills the process, a sticky restart or [ResumeWorker] continues from the last checkpoint.
+ * system kills the process, a sticky restart, [ResumeWorker] or opening the app continues from the last checkpoint.
  */
 class AgentService : Service() {
 	private val worker = Executors.newSingleThreadExecutor()
@@ -49,8 +49,13 @@ class AgentService : Service() {
 			ACTION_PAUSE -> { current?.pause(); if (current == null && queue.isEmpty()) finishService() }
 			ACTION_RUN -> enqueue(intent.getStringExtra(EXTRA_RUN)!!)
 			else -> worker.execute {
-				val ids = Warsha.store.interrupted().map { it.id }
-				if (ids.isEmpty() && queue.isEmpty()) finishService() else ids.forEach(::enqueue)
+				for (run in Warsha.store.interrupted()) {
+					val goOn = run.mayRestart()
+					if (!goOn) { run.status = RunStatus.PAUSED; run.note = getString(R.string.warsha_killed_repeatedly) }
+					Warsha.store.save(run)
+					if (goOn) enqueue(run.id) else attention(run, run.note)
+				}
+				if (queue.isEmpty()) finishService()
 			}
 		}
 		return START_STICKY
@@ -154,7 +159,7 @@ class AgentService : Service() {
 		// Out of the way of the terminal, which numbers its notifications from 1.
 		private const val PROGRESS_ID = 0x57415253
 		private const val MAX_AWAKE_MS = 6 * 3600_000L
-		internal const val WATCHDOG_MS = 15 * 60_000L
+		internal const val WATCHDOG_MS = 5 * 60_000L
 		private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
 		/** The run being executed in this process, if any. */
