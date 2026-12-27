@@ -171,4 +171,5 @@
 	<string name="warsha_sdk_license">Conditions de licence</string>
 	<string name="warsha_download_size">%1$s à télécharger</string>
 	<string name="warsha_downloading">Téléchargement… %1$d %%</string>
+	<string name="warsha_legal_notice">Warsha AI est une version modifiée de Code on the Go (App Dev For All), lui-même basé sur AndroidIDE. Elle n\'est ni produite ni approuvée par eux.\n\nLogiciel libre sous licence GNU GPL version 3, SANS AUCUNE GARANTIE : vous pouvez le partager et le modifier sous la même licence.\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
 </resources>

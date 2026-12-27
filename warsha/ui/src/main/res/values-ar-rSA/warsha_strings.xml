@@ -171,4 +171,5 @@
 	<string name="warsha_sdk_license">شروط الترخيص</string>
 	<string name="warsha_download_size">حجم التنزيل %1$s</string>
 	<string name="warsha_downloading">جارٍ التنزيل… %1$d%%</string>
+	<string name="warsha_legal_notice">«ورشة» نسخة معدّلة من Code on the Go من App Dev For All، وهو مبني على AndroidIDE. ليست من إصدارهم ولا معتمدة منهم.\n\nبرنامج حر برخصة GNU GPL الإصدار 3 دون أي ضمان، ويحق لك مشاركته وتعديله بالرخصة نفسها.\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
 </resources>
