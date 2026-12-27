@@ -269,7 +269,7 @@ def main():
         picture("setup-page")
 
     ui = f"{PKG}/dev.warsha.ui"
-    screen("hub", f"{ui}.HubActivity", expect="Warsha center")
+    screen("hub", f"{ui}.HubActivity", "--activity-clear-task", expect="Warsha center")
     screen("ai-settings", f"{ui}.AiSettingsActivity")
     screen("sdk", f"{ui}.SdkActivity")
     screen("signing", f"{ui}.SigningActivity", expect="Create key")
