@@ -28,6 +28,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowCompat
 import dev.warsha.engine.agents.RunStatus
 import dev.warsha.engine.agents.TaskStatus
 import dev.warsha.engine.signing.WrongPasswordException
@@ -104,6 +106,11 @@ abstract class BaseActivity : AppCompatActivity() {
 		super.onCreate(b)
 		window.statusBarColor = color(Tone.PAGE)
 		window.navigationBarColor = color(Tone.PAGE)
+		val light = ColorUtils.calculateLuminance(color(Tone.PAGE)) > 0.5
+		WindowCompat.getInsetsController(window, window.decorView).run {
+			isAppearanceLightStatusBars = light
+			isAppearanceLightNavigationBars = light
+		}
 		supportActionBar?.hide()
 	}
 

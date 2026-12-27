@@ -25,7 +25,7 @@ class SdkActivity : BaseActivity() {
 		screen(getString(R.string.warsha_sdk_manager))
 		body.note(getString(R.string.warsha_checking))
 		// Starts each tool: a file that exists may still be blocked or built for another processor.
-		background({ Triple(ToolchainProbe.probe(Warsha.host.toolchain()), SdkRepository(sdk).installed(), sdk.usableSpace) }) { (tools, installed, free) ->
+		background({ Triple(ToolchainProbe.probe(Warsha.host.toolchain()), SdkRepository(sdk).installed(), generateSequence(sdk) { it.parentFile }.first { it.exists() }.usableSpace) }) { (tools, installed, free) ->
 			screen(getString(R.string.warsha_sdk_manager))
 			body.heading(getString(R.string.warsha_sdk_tools))
 			for (t in tools.checks) body.card(top = 8) {
