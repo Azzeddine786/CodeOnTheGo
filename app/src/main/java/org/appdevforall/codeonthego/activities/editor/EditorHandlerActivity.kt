@@ -720,6 +720,26 @@ open class EditorHandlerActivity :
 		}
 	}
 
+	/**
+	 * Shows the disk content of [file] if a tab has it open without unsaved edits. For a writer that
+	 * knows which file it changed; [checkForExternalFileChanges] covers changes made while the editor
+	 * was in the background.
+	 */
+	internal suspend fun reloadFromDisk(file: File) {
+		val (text, timestamp) =
+			withContext(Dispatchers.IO) {
+				runCatching { file.readText() to file.lastModified() }.getOrNull()
+			} ?: return
+		withContext(Dispatchers.Main) {
+			val view = getEditorForFile(file)?.takeUnless { it.isModified } ?: return@withContext
+			val editor = view.editor ?: return@withContext
+			editor.setText(text)
+			view.markAsSaved()
+			fileTimestamps[file.absolutePath] = timestamp
+			updateTabs()
+		}
+	}
+
 	override fun saveOpenedFiles() {
 		writeOpenedFilesCache(getOpenedFiles(), getCurrentEditor()?.editor?.file)
 	}

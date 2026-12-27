@@ -11,6 +11,7 @@ import org.appdevforall.codeonthego.actions.main.DonateAction
 import org.appdevforall.codeonthego.actions.main.OpenProjectAction
 import org.appdevforall.codeonthego.actions.main.OpenTerminalAction
 import org.appdevforall.codeonthego.actions.main.PreferencesAction
+import org.appdevforall.codeonthego.warsha.WarshaMainAction
 
 /**
  * Takes care of registering actions to the actions registry for the main screen.
@@ -25,6 +26,7 @@ object MainScreenActions {
 		registry.registerAction(CloneRepositoryAction(context))
 		registry.registerAction(DeleteProjectAction(context))
 		registry.registerAction(OpenTerminalAction(context))
+		registry.registerAction(WarshaMainAction(context))
 		registry.registerAction(PreferencesAction(context))
 		registry.registerAction(DonateAction(context))
 		registry.registerAction(DocsAction(context))

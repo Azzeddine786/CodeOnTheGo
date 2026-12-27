@@ -472,6 +472,8 @@ dependencies {
 	implementation(projects.gitCore)
 	implementation(projects.profiler)
 	implementation(projects.quickbuild.core)
+	implementation(projects.warsha.engine)
+	implementation(projects.warsha.ui)
 
 	// This is to build the tooling-api-impl project before the app is built
 	// So we always copy the latest JAR file to assets

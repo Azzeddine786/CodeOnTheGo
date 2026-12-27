@@ -38,6 +38,7 @@ import org.appdevforall.codeonthego.ui.themes.IThemeManager
 import org.appdevforall.codeonthego.utils.Environment
 import org.appdevforall.codeonthego.utils.FeatureFlags
 import org.appdevforall.codeonthego.utils.MetricsScratch
+import org.appdevforall.codeonthego.warsha.WarshaIdeHost
 import org.greenrobot.eventbus.EventBus
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -99,6 +100,7 @@ internal object DeviceProtectedApplicationLoader :
 			.installDefaultEventBus(true)
 
 		EventBus.getDefault().register(crashEventSubscriber)
+		WarshaIdeHost.listen()
 
 		EditorColorScheme.setDefault(SchemeAndroidIDE.newInstance(null))
 

@@ -63,6 +63,7 @@ import org.appdevforall.codeonthego.fragments.sidebar.EditorSidebarFragment
 import org.appdevforall.codeonthego.plugins.extensions.UIExtension
 import org.appdevforall.codeonthego.plugins.manager.core.PluginManager
 import org.appdevforall.codeonthego.viewmodel.EditorViewModel
+import org.appdevforall.codeonthego.warsha.WarshaSidebarAction
 import org.greenrobot.eventbus.EventBus
 import java.lang.ref.WeakReference
 
@@ -91,11 +92,12 @@ internal object EditorSidebarActions {
 		registry.registerAction(OutlineSidebarAction(context, ++order))
 		registry.registerAction(BuildVariantsSidebarAction(context, ++order))
 		registry.registerAction(TerminalSidebarAction(context, ++order))
+		registry.registerAction(WarshaSidebarAction(context, ++order))
 		registry.registerAction(PreferencesSidebarAction(context, ++order))
 		registry.registerAction(CloseProjectSidebarAction(context, ++order))
 		registry.registerAction(HelpSideBarAction(context, ++order))
 
-		// Set built-in item count (7 items) for sidebar slot management
+		// Set built-in item count (8 items) for sidebar slot management
 		SidebarSlotManager.setBuiltInItemCount(order + 1)
 
 		// Register plugin sidebar items

@@ -54,6 +54,7 @@ import org.appdevforall.codeonthego.utils.VMUtils
 import org.appdevforall.codeonthego.utils.isAtLeastR
 import org.appdevforall.codeonthego.utils.isTestMode
 import org.appdevforall.codeonthego.utils.isUnitTestMode
+import org.appdevforall.codeonthego.warsha.WarshaIdeHost
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
@@ -249,6 +250,7 @@ class IDEApplication :
 		}
 
 		ensureKoinStarted()
+		WarshaIdeHost.install(this)
 		IdeCommands.registerAll(this, CommandRegistry.instance, GlobalContext.get())
 
 		coroutineScope.launch(Dispatchers.Default) {
