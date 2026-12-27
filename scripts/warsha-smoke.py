@@ -254,12 +254,12 @@ def main():
     # It reads the file in the background while the process starts, so open the app twice.
     ui = f"{PKG}/dev.warsha.ui"
     sh(f"am start -W -n {ui}.HubActivity"); time.sleep(6)
-    sh("input keyevent KEYCODE_HOME"); time.sleep(1)
-    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    # What the icon starts, without the screen that is already open.
+    print(sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --activity-clear-task -n {PKG}/.activities.SplashActivity"))
     time.sleep(12)
     first = texts()
     crash = crashes()
-    report("launch", bool(alive()) and not crash and any("Warsha" in t for t in first), " | ".join(first)[:600])
+    report("launch", bool(alive()) and not crash and "Warsha AI" in first and "Warsha center" not in first, " | ".join(first)[:600])
     print(crash[:8000])
     picture("launch")
     following = find(lambda n: (n.get("resource-id") or "").endswith("/next"), tries=2)
