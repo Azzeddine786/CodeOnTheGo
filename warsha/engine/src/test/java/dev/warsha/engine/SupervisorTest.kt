@@ -165,6 +165,17 @@ class SupervisorTest {
 		assertFalse(m.requests.any { r -> r.messages.any { x -> x.text.contains("abcd1234efgh") || x.toolResults.any { "abcd1234efgh" in it.content } } })
 	}
 
+	@Test fun aRunThatKeepsKillingTheProcessIsNotRestartedForever() {
+		val id = store.create(config()).id
+		fun afterCrash(progress: Long = 0) = store.load(id)!!.run {
+			status = RunStatus.RUNNING
+			usage = Usage(usage.input + progress)
+			mayRestart().also { store.save(this) }
+		}
+		assertEquals(listOf(true, true, true, false), List(4) { afterCrash() })
+		assertTrue("progress starts the count again", afterCrash(progress = 10))
+	}
+
 	@Test fun parallelAgentsCannotEditTheSameFile() {
 		file("S.java").writeText("a\nb\n")
 		val m = ScriptedModel(mapOf(

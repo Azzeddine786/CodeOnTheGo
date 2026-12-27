@@ -46,6 +46,7 @@ object Warsha {
 	val io: ExecutorService = Executors.newCachedThreadPool { r -> Thread(r, "warsha-io").apply { isDaemon = true } }
 	private lateinit var app: Application
 	private var visible = 0
+	private var opened = false
 
 	fun install(application: Application, ideHost: IdeHost) {
 		app = application
@@ -61,7 +62,12 @@ object Warsha {
 				// Without permission to run in the background, work stops at a checkpoint when the app is left.
 				if (--visible == 0) io.execute { if (!settings.background) AgentService.current?.pause() }
 			}
-			override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
+			override fun onActivityCreated(a: Activity, b: Bundle?) {
+				if (opened) return
+				opened = true
+				// A new process. Android often drops a killed service instead of restarting it.
+				io.execute { runCatching { if (AgentService.current == null && store.interrupted().isNotEmpty()) AgentService.resumeInterrupted(app) } }
+			}
 			override fun onActivityResumed(a: Activity) = Unit
 			override fun onActivityPaused(a: Activity) = Unit
 			override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
