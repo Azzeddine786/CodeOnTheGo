@@ -15,6 +15,10 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 31]
     steps:
       - uses: actions/checkout@v4
 
@@ -51,7 +55,7 @@ jobs:
       - name: Drive the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
