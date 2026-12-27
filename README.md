@@ -1,3 +1,7 @@
+> **This is Warsha AI, a modified version of [Code on the Go](https://github.com/appdevforall/CodeOnTheGo) (changed since 2026-12-27).** It adds on-device AI agents, a build center, signing and release checks. It is not made or endorsed by App Dev For All. License: GPL-3.0, as the original.
+>
+> Documentation in Arabic: [architecture](docs/warsha/ARCHITECTURE.md) · [build](docs/warsha/BUILD.md) · [status](docs/warsha/STATUS.md) · [tests](docs/warsha/TEST_REPORT.md) · [licenses](docs/warsha/LICENSES.md) · [merge plan](docs/warsha/MERGE_PLAN.md)
+
  <p align="center">
   <img src="./images/ADFA_logo.png" alt="Code On The Go" width="80" height="80"/>
 </p>

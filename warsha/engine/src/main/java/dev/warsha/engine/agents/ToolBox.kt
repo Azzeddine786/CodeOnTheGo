@@ -159,8 +159,15 @@ internal class ToolBox(
 		return error("Changed by someone else since you read it, so not applied: ${conflicts.joinToString()}. Read again and redo the edit.")
 	}
 
+	/** An allow list, because Gradle also accepts abbreviations: "pubRel" would run publishRelease. */
+	private fun harmless(taskPath: String): Boolean {
+		val name = taskPath.substringAfterLast(':')
+		return AGENT_TASKS.matches(name) && !OUTWARD.containsMatchIn(name)
+	}
+
 	private fun gradle(task: TaskState, tasks: List<String>, cancel: CancelToken): Outcome {
 		if (tasks.isEmpty() || tasks.any { !GradleRunner.TASK_NAME.matches(it) }) return error("Give Gradle task names only, without options.")
+		tasks.firstOrNull { !harmless(it) }?.let { return error("Refused: '$it' is not a build, check or test task. Publishing, installing and other tasks are for the user to run.") }
 		commit(task)?.let { return it }
 		val r = try {
 			build(tasks, cancel, task.role.title)
@@ -251,5 +258,8 @@ internal class ToolBox(
 		const val FIX_PREFIX = "fix-"
 		private const val MAX_LINES = 600
 		private const val MAX_ERRORS = 12
+		private val AGENT_TASKS =
+			Regex("(assemble|build|bundle|check|clean|compile|dependencies|dependencyInsight|generate|help|kapt|ksp|lint|merge|package|process|projects|tasks|test|verify)([A-Z0-9_-].*)?")
+		private val OUTWARD = Regex("(?i)publish|upload|deploy|install")
 	}
 }

@@ -42,7 +42,7 @@ internal object ToolSpecs {
 		spec("edit_file", "Replace one exact occurrence of old_text. Prefer this over write_file for existing files.", mapOf("path" to str("Relative path"), "old_text" to str("Exact text, unique in the file"), "new_text" to str("Replacement")), listOf("path", "old_text", "new_text")),
 		spec("write_file", "Create a file or replace it completely.", mapOf("path" to str("Relative path"), "content" to str("Full content")), listOf("path", "content")),
 		spec("delete_file", "Propose deleting a file. The user must approve.", mapOf("path" to str("Relative path")), listOf("path")),
-		spec("run_gradle", "Run Gradle tasks on the real project and return structured errors. Pending edits are submitted first.", mapOf("tasks" to mapOf("type" to "array", "items" to mapOf("type" to "string"))), listOf("tasks")),
+		spec("run_gradle", "Run Gradle build, check or test tasks on the real project and return structured errors. Pending edits are submitted first.", mapOf("tasks" to mapOf("type" to "array", "items" to mapOf("type" to "string"))), listOf("tasks")),
 		spec("run_app", "Build, install and launch the app on this device. The user must confirm the installation, so use it sparingly.", emptyMap(), emptyList()),
 		spec("read_app_log", "Read the recent log of the launched app, including crash stack traces.", emptyMap(), emptyList()),
 		spec("scan_secrets", "Scan all project files for exposed credentials.", emptyMap(), emptyList()),

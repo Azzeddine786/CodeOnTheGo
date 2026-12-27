@@ -152,7 +152,10 @@ class SupervisorTest {
 				{ r -> assertFalse("abcd1234efgh" in r.lastResult().content); call("write_file", "path" to "K.java", "content" to r.lastResult().content)(r) },
 				expectError("redaction mark", call("write_file", "path" to "N.java", "content" to "String token = \"zz99-real-secret\";")),
 				expectError("credential", call("run_gradle", "tasks" to listOf("--init-script=/x"))),
-				expectError("task names only", call("run_gradle", "tasks" to listOf("assembleDebug"))),
+				expectError("task names only", call("run_gradle", "tasks" to listOf(":app:publishReleaseBundle"))),
+				expectError("for the user to run", call("run_gradle", "tasks" to listOf("clean", "pubRel"))),
+				expectError("for the user to run", call("run_gradle", "tasks" to listOf("buildAndUpload"))),
+				expectError("for the user to run", call("run_gradle", "tasks" to listOf("assembleDebug"))),
 				expectError("not available", done("partial")),
 			),
 		))
