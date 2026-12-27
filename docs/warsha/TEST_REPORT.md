@@ -18,6 +18,7 @@
 
 ```
 PASS launch
+PASS setup-page
 PASS hub
 PASS ai-settings
 PASS sdk
