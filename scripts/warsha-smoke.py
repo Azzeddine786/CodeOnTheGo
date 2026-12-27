@@ -104,6 +104,7 @@ class Model(BaseHTTPRequestHandler):
     SECRET = "smoke-secret-4711"
     calls = []
     stalled = threading.Event()
+    stalls = 2
 
     def log_message(self, *_):
         pass
@@ -124,7 +125,8 @@ class Model(BaseHTTPRequestHandler):
         elif done == 1:
             call = ("edit_file", {"path": "app/src/main/java/Hello.kt", "old_text": "Hello", "new_text": "Marhaba"})
         else:
-            if not self.stalled.is_set():
+            if Model.stalls:
+                Model.stalls -= 1
                 self.stalled.set()
                 time.sleep(90)  # the app is killed meanwhile
                 return
@@ -200,21 +202,27 @@ def agents(ui):
     print("notification", "warsha.progress" in sh("dumpsys notification --noredact"))
     report("key-reaches-provider", bool(Model.calls) and all(c[3] for c in Model.calls), "")
 
-    old, before = alive(), len(Model.calls)
-    killed = time.time()
-    sh(f"kill -9 {old}")
-    resumed = wait(lambda: len(Model.calls) > before, 240)
-    detail = f"pid {old} -> {alive()}"
-    if resumed:
-        t, role, done, _ = Model.calls[before]
-        detail += f", continued after {t - killed:.0f}s as {role} at step {done}, without anybody touching the phone"
-    report("resumes-after-kill", resumed and Model.calls[before][2] == 2, detail)
-    if not resumed:
-        print(sh("dumpsys jobscheduler " + PKG)[:3000])
-        print("\n".join(l for l in sh("logcat -d").splitlines() if PKG in l)[-5000:])
-        return
+    def kill(name, then, seconds):
+        old, before = alive(), len(Model.calls)
+        killed = time.time()
+        sh(f"kill -9 {old}")
+        then()
+        resumed = wait(lambda: len(Model.calls) > before, seconds)
+        detail = f"pid {old} -> {alive()}"
+        if resumed:
+            t, role, done, _ = Model.calls[before]
+            detail += f", continued after {t - killed:.0f}s as {role} at step {done}"
+        report(name, resumed and Model.calls[before][2] == 2, detail)
+        if not resumed:
+            print("\n".join(l for l in sh("logcat -d").splitlines() if PKG in l)[-5000:])
+        return resumed
 
-    sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard"); time.sleep(2)
+    # Nothing but WorkManager brings it back when no screen is open.
+    sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; input keyevent KEYCODE_HOME"); time.sleep(2)
+    for task in re.findall(r"taskId=(\d+): " + re.escape(PKG), sh("am stack list")):
+        sh(f"am stack remove {task}")
+    kill("resumes-after-kill-by-itself", lambda: None, 480)
+    kill("resumes-when-opened", lambda: (time.sleep(5), sh(f"am start -n {ui}.HubActivity")), 60)
     report("nothing-changed-before-approval", "Hello" in text(), text())
     sh(f"am start -W -n {ui}.AgentsActivity --es project {project}"); time.sleep(5)
     picture("agents-waiting")
@@ -243,11 +251,14 @@ def main():
 
     # The IDE closes itself on emulators unless this file exists (FeatureFlags.EMULATOR_FILE_NAME).
     sh("mkdir -p /sdcard/Download; touch /sdcard/Download/S153.txt")
-    sh(f"am force-stop {PKG}")
-    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
-    time.sleep(20)
+    # It reads the file in the background, so the first start can still be too early and close.
+    for _ in range(3):
+        sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+        time.sleep(15)
+        first = texts()
+        if any("Warsha" in t for t in first):
+            break
     crash = crashes()
-    first = texts()
     report("launch", bool(alive()) and not crash and any("Warsha" in t for t in first), " | ".join(first)[:600])
     print(crash[:8000])
     picture("launch")
