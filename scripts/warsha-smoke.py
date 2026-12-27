@@ -251,13 +251,13 @@ def main():
 
     # The IDE closes itself on emulators unless this file exists (FeatureFlags.EMULATOR_FILE_NAME).
     sh("mkdir -p /sdcard/Download; touch /sdcard/Download/S153.txt")
-    # It reads the file in the background, so the first start can still be too early and close.
-    for _ in range(3):
-        sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
-        time.sleep(15)
-        first = texts()
-        if any("Warsha" in t for t in first):
-            break
+    # It reads the file in the background while the process starts, so open the app twice.
+    ui = f"{PKG}/dev.warsha.ui"
+    sh(f"am start -W -n {ui}.HubActivity"); time.sleep(6)
+    sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    time.sleep(12)
+    first = texts()
     crash = crashes()
     report("launch", bool(alive()) and not crash and any("Warsha" in t for t in first), " | ".join(first)[:600])
     print(crash[:8000])
