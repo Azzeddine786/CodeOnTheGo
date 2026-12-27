@@ -6,12 +6,42 @@
 
 | المجموعة | النتيجة | كيف شُغّلت |
 |---|---|---|
-| محرك ورشة (`:warsha:engine`) | **42 نجح، 0 فشل، 0 متجاوز**. أُعيدت 3 مرات بالنتيجة نفسها | مترجم Kotlin مباشرة، ومشغّل اختبارات صغير بديل عن JUnit |
+| محرك ورشة (`:warsha:engine`) | **43 نجح، 0 فشل، 0 متجاوز**. أُعيدت 3 مرات بالنتيجة نفسها | مترجم Kotlin مباشرة، ومشغّل اختبارات صغير بديل عن JUnit |
 | الجسر مع خدمة البناء (`WarshaBuildExecutorTest`) | **9 نجح، 0 فشل** | JUnit 4.13.2، مع خدمة بناء بديلة تنفذ واجهة `BuildService` الأصلية |
 | شاشات ورشة (`:warsha:ui`) | تُترجم دون أخطاء أو تحذيرات | مقابل Android API 33 وواجهات AndroidX مختصرة كتبتها. **لم تُعرض على شاشة** |
 | الربط داخل `:app` | يُترجم دون أخطاء أو تحذيرات | مقابل واجهات مختصرة لأصناف Code on the Go. كل توقيع يُطابَق آلياً مع الملف الأصلي أولاً |
 
-**لم يُشغَّل:** بناء Gradle للمستودع، وأي APK، وأي اختبار على هاتف، واختبارات Code on the Go الأصلية. ملف `.github/workflows/warsha.yml` يشغّل أول اثنين منها واختبارات ورشة.
+## على GitHub وعلى هاتف افتراضي
+
+- **البناء:** نجح بناء المستودع كله بـGradle 9.6.1 وAGP 9.3.1، ومعه اختبارات المحرك والجسر وحزمة أدوات الهاتف.
+- **الهاتف الافتراضي:** ‏Android 12، ‏`google_apis x86_64` مع ترجمة arm64. يقود `scripts/warsha-smoke.py` الشاشات باللمس كما يفعل المستخدم، على `v8Small` نفسه:
+
+```
+PASS launch
+PASS hub
+PASS ai-settings
+PASS sdk
+PASS signing
+PASS create-key
+PASS keytool-opens-key
+PASS release
+PASS background-service
+PASS provider
+PASS key-is-encrypted
+PASS runs-with-screen-off
+PASS key-reaches-provider
+PASS resumes-after-kill-by-itself
+PASS resumes-when-opened
+PASS nothing-changed-before-approval
+PASS asks-for-review
+PASS edit-applied-after-approval
+PASS waits-for-the-editor-to-build
+PASS no-crash
+```
+
+نموذج الذكاء في هذا الاختبار خادم يرد بنص مكتوب مسبقاً: يثبت الاتصال والتنفيذ، ولا يثبت جودة نموذج حقيقي.
+
+**لم يُختبر:** هاتف حقيقي، وبناء مشروع من داخل التطبيق، وTerminal والمحرر، ومزود ذكاء حقيقي، واختبارات Code on the Go الأصلية.
 
 ## اختبارات الدمج المطلوبة
 
@@ -22,10 +52,10 @@
 | عمل Terminal الأصلي | لم يُختبر. لم يتغير |
 | اتصال الوكلاء بمزود حقيقي عند توفر مفتاح | لم يُختبر لعدم وجود مفتاح. صيغ الطلبات والردود اختُبرت عبر HTTP مع خادم محلي |
 | الوكلاء يعدّلون ملفات المشروع فعلياً | نجح: ملفات حقيقية على القرص، مع كشف التعارض والتراجع |
-| بناء APK وAAB | لم يُبنَ أي منهما هنا |
+| بناء APK وAAB | بُني APK التطبيق نفسه على GitHub. بناء مشروع من داخل التطبيق لم يُختبر |
 | التوقيع الصحيح | نجح: APK وAAB حقيقيان وُقّعا وتحققت منهما `apksig` و`jarsigner` |
 | تشغيل الاختبارات | نجح: Gradle حقيقي شغّل اختبارات، وقُرئت تقارير XML التي أنتجها |
-| استعادة المهام بعد توقف العملية | نجح: `kill -9` لعملية تعمل، ثم أكملت عملية جديدة المهمة. لم يُختبر على هاتف |
+| استعادة المهام بعد توقف العملية | نجح: `kill -9` لعملية تعمل، ثم أكملت عملية جديدة المهمة، على JVM وعلى الهاتف الافتراضي |
 
 ## فحص إضافي للتوقيع
 
@@ -39,6 +69,8 @@
 - انهيار نادر عند قراءة قائمة تتغير في اللحظة نفسها. كان موجوداً في نسخة ورشة المستقلة السابقة أيضاً.
 - طلب الوكيل تشغيل التطبيق أثناء بناء بدأته أنت كان سيلغي بناءك.
 - ملفان من ورشة (هذا التقرير وملف APK تحتاجه الاختبارات) لم يدخلا المستودع في التسليم الأول، بسبب قواعد `.gitignore` الأصلية.
+- إذا قتل أندرويد التطبيق أثناء مهمة، لم تكن تُستأنف عند فتحه. كشفه الهاتف الافتراضي.
+- أيقونات شريط الحالة كانت بيضاء على خلفية بيضاء، والمساحة الفارغة كانت تظهر صفراً.
 - وكيل كان يستطيع استدعاء مهمة Gradle للنشر. أصبحت مهام النشر والرفع والتثبيت مرفوضة في الكود.
 
 ## المخرجات الخام
@@ -74,6 +106,7 @@ PASS ProvidersTest            errorsAreClassified (68 ms)
 PASS ProvidersTest            geminiTurnReturnsThoughtSignature (56 ms)
 PASS ProvidersTest            historySurvivesSwitchingProviders (4 ms)
 PASS ProvidersTest            openAiTurn (52 ms)
+PASS SupervisorTest           aRunThatKeepsKillingTheProcessIsNotRestartedForever
 PASS SupervisorTest           approvalDoesNotCoverLaterEdits (43 ms)
 PASS SupervisorTest           cancellingStopsGradle (4337 ms)
 PASS SupervisorTest           offlineAndBudgetAndConsentStopTheRun (40 ms)
@@ -87,7 +120,7 @@ PASS SupervisorTest           runSurvivesKillMinusNine (1869 ms)
 PASS SupervisorTest           safeModeStillStopsForBuildScripts (24 ms)
 PASS SupervisorTest           transientErrorsRetryAndPermanentOnesStop (2058 ms)
 
-42 passed, 0 failed, 0 skipped
+43 passed, 0 failed, 0 skipped
 ```
 
 ```
