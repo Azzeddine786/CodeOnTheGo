@@ -197,7 +197,11 @@ data class AuditEntry(val time: Long, val actor: String, val action: String, val
  * Checkpoints on disk: runs/<id>/run.json, one file per task, and an append-only audit log. Each write is
  * atomic and a task is saved before the run that refers to it, so a kill at any moment leaves a loadable run.
  */
-class RunStore(private val dir: File) {
+class RunStore(folder: () -> File) {
+	constructor(dir: File) : this({ dir })
+
+	private val dir by lazy(folder)
+
 	fun create(config: RunConfig, now: Long = System.currentTimeMillis()): RunState =
 		RunState("${now.toString(36)}-${UUID.randomUUID().toString().take(6)}", config, now).also { save(it) }
 

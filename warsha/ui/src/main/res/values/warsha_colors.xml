@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="warsha_ok">#1B6E3C</color>
+	<color name="warsha_warn">#8A5300</color>
+	<color name="warsha_diff_add">#DFF3E4</color>
+	<color name="warsha_diff_del">#FBE3E1</color>
+</resources>
