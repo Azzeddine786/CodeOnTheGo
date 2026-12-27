@@ -68,7 +68,9 @@ def crashes():
 def picture(name):
     png = adb("exec-out", "screencap", "-p", binary=True)
     Path(f"{name}.png").write_bytes(png)
-    subprocess.run(["convert", f"{name}.png", "-resize", "300x", "-quality", "55", f"{name}.jpg"], check=True)
+    # Screens that show secrets refuse to be captured; some Android versions then return nothing.
+    if subprocess.run(["convert", f"{name}.png", "-resize", "300x", "-quality", "55", f"{name}.jpg"], capture_output=True).returncode:
+        return print(f"no picture of {name}")
     # The log is the one output of a run that anybody can read without a login.
     print(f"@@IMAGE {name} {base64.b64encode(Path(name + '.jpg').read_bytes()).decode()}")
 
@@ -102,12 +104,21 @@ def main():
     print(adb("install", "-g", app))
     sh(f"appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE allow")
 
+    # The IDE closes itself on emulators unless this file exists (FeatureFlags.EMULATOR_FILE_NAME).
+    sh("mkdir -p /sdcard/Download; touch /sdcard/Download/S153.txt")
+    sh(f"am force-stop {PKG}")
     sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
     time.sleep(20)
     crash = crashes()
-    report("launch", bool(alive()) and not crash, " | ".join(texts())[:600])
+    first = texts()
+    report("launch", bool(alive()) and not crash and any("Warsha" in t for t in first), " | ".join(first)[:600])
     print(crash[:8000])
     picture("launch")
+    following = find(lambda n: (n.get("resource-id") or "").endswith("/next"), tries=2)
+    if following is not None:
+        tap(following); time.sleep(3)
+        report("setup-page", bool(alive()) and not crashes(), " | ".join(texts())[:900])
+        picture("setup-page")
 
     ui = f"{PKG}/dev.warsha.ui"
     screen("hub", f"{ui}.HubActivity", expect="Warsha center")
