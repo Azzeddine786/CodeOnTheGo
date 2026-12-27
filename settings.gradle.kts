@@ -195,6 +195,7 @@ include(
 	":plugin-api:plugin-builder",
 	":plugin-manager",
 	":floating-window",
+	":warsha:engine",
 )
 
 object FDroidConfig {

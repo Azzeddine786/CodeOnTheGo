@@ -2,9 +2,9 @@
 
 هذا جرد تقني وليس استشارة قانونية.
 
-## المنتج المدمج: GPL-3.0-or-later
+## المنتج المدمج: GPL-3.0
 
-Code on the Go وAndroidIDE مرخصان بـGPL-3.0 أو أحدث، فالمنتج المدمج كله كذلك، بما فيه كود ورشة. عند إعطاء التطبيق لأي شخص:
+Code on the Go وAndroidIDE مرخصان بـGPL-3.0 أو أحدث، لكن أجزاء Termux المضمّنة مرخصة بـGPL-3.0 فقط، فالتطبيق المجمّع يُوزَّع بـGPL-3.0. كود ورشة نفسه GPL-3.0 أو أحدث. عند إعطاء التطبيق لأي شخص:
 
 1. أتح الكود المصدري الكامل لنفس الإصدار، مع سكربتات البناء. أسهل طريقة: مستودع عام ووسم لكل إصدار.
 2. أبقِ ملف `LICENSE` وإشعارات حقوق النشر في رؤوس الملفات.
@@ -27,9 +27,9 @@ Code on the Go وAndroidIDE مرخصان بـGPL-3.0 أو أحدث، فالمن�
 | `subprojects/pebble` | BSD-3-Clause | |
 | `subprojects/sqlite-android`، ‏`sqlite-js` | Apache-2.0، وMIT لـQuickJS، وملكية عامة لـSQLite | |
 | `tree-sitter-javascript` | MIT | |
-| `termux` | GPL-3.0-only، وبعض الملفات MIT أو Apache-2.0 | حسب `termux-shared/LICENSE.md` |
+| `termux/termux-shared` | MIT، مع مجلدات GPL-3.0-only وGPL-2.0+CE وApache-2.0 | حسب `termux-shared/LICENSE.md` |
 | `composite-builds/build-deps`: ‏javac وjaxp وjdk-* | GPL-2.0-only مع Classpath Exception | 1038 ملفاً |
-| `composite-builds/build-deps/jdt` | EPL | 45 ملفاً. **راجعه**: توافق EPL مع GPL-3.0 يتوقف على نص كل ملف |
+| `composite-builds/build-deps/jdt` | EPL-2.0 | 45 ملفاً ورثناها من الأصل. **راجعها**: لا تتوافق EPL-2.0 مع GPL إلا إذا سمّى الملف GPL رخصة ثانوية، والملفات التي فحصتها لا تفعل |
 | Shizuku | Apache-2.0 | |
 | الوثائق والكتب | CC BY 4.0 وغيرها | مذكورة في README |
 
