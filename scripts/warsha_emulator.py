@@ -15,7 +15,10 @@ failures = []
 
 
 def adb(*args, check=True, binary=False):
-    r = subprocess.run(["adb", *args], capture_output=True)
+    try:
+        r = subprocess.run(["adb", *args], capture_output=True, timeout=240)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"adb hangs: {' '.join(args)[:200]}")
     if check and r.returncode:
         raise SystemExit(f"adb {' '.join(args)}: {r.stderr.decode()}{r.stdout.decode()}")
     return r.stdout if binary else r.stdout.decode("utf-8", "replace").strip()
