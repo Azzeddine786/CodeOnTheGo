@@ -16,7 +16,7 @@ git push -u origin warsha/merge
 
    إذا دفعت بـPersonal Access Token فيجب أن يملك صلاحية `workflow`، لأن الفرع يضيف ملف بناء.
 
-4. الدفع إلى أي فرع يبدأ بـ`warsha/` يشغّل **Warsha APK**. النواتج:
+4. الدفع إلى `stage` أو إلى أي فرع يبدأ بـ`warsha/` يشغّل **Warsha APK**. النواتج:
    - `warsha-small-apk`: التطبيق بحجم صغير.
    - `warsha-apk`: نسخة التصحيح (Debug)، أكبر حجماً.
    - `warsha-tools-arm64`: أدوات البناء للهاتف (JDK وSDK وGradle).
@@ -65,3 +65,7 @@ git remote add upstream https://github.com/appdevforall/CodeOnTheGo.git
 git fetch upstream stage && git tag before-merge && git merge upstream/stage
 python3 scripts/warsha-branding.py
 ```
+
+## 5. إصدار جديد
+
+أضف `docs/releases/<الوسم>.md` إلى فرع `stage`. في أول سطرين عنوان الإصدار ورقم عملية البناء الناجحة، ثم نص صفحة الإصدار. ينشر `.github/workflows/warsha-release.yml` الـAPK والأدوات والبصمات تلقائياً، ويضع الوسم على الـcommit الذي بُني منه الـAPK.

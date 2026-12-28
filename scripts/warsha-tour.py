@@ -268,8 +268,6 @@ def project_hub():
     tap_text("AI agents"); time.sleep(4)
     say("AGENTS FROM HUB")
     sh("input keyevent KEYCODE_BACK"); time.sleep(2)
-    tap_text("Back to the editor"); time.sleep(3)
-    print("back in", resumed())
 
 
 def dark():
@@ -281,21 +279,6 @@ def dark():
         sh(f"am start -W -n {UI}.{name} {extra}"); time.sleep(6)
         shot("dark-" + name.removesuffix("Activity").lower())
     sh("cmd uimode night no"); time.sleep(4)
-
-
-def home():
-    sh(f"am start -W -n {PKG}/.activities.editor.EditorActivityKt --es {sys.argv[3]} {DEMO}"); time.sleep(4)
-    for _ in range(4):
-        if "MainActivity" in resumed():
-            break
-        sh("input keyevent KEYCODE_BACK"); time.sleep(3)
-        say("BACK", tree=True)
-        for answer in ("Close without saving", "Close"):
-            if tap_text(answer, tries=1):
-                break
-        time.sleep(3)
-    say("HOME", tree=True)
-    shot("home")
 
 
 def provider():
@@ -349,7 +332,7 @@ def arabic():
 
 
 def main():
-    for f in (install, open_file, project_hub, home):
+    for f in (install, open_file, project_hub, dark, start_screen, provider, agents, others, arabic):
         step(f)
     print(crashes()[:6000])
 

@@ -1,12 +1,11 @@
 name: Warsha APK
 
-# Builds the merged app on GitHub's own runners. The upstream workflows need self-hosted runners and
-# the secrets of App Dev For All, so they cannot do this in a fork.
+# Builds the app on GitHub's own runners.
 
 on:
   push:
-    branches: ["warsha/**"]
-    paths-ignore: ["docs/**", "scripts/warsha-smoke*", ".github/workflows/warsha-smoke.yml"]
+    branches: ["stage", "warsha/**"]
+    paths-ignore: ["docs/**", "*.md", "scripts/warsha-smoke.py", "scripts/warsha-tour.py", "scripts/warsha_emulator.py", ".github/ISSUE_TEMPLATE/**", ".github/FUNDING.yml", ".github/workflows/warsha-*.yml"]
   workflow_dispatch:
 
 permissions:

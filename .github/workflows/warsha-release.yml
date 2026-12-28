@@ -1,0 +1,47 @@
+name: Publish release
+
+# Adding docs/releases/<tag>.md publishes that release: the APK and the tools of the build run named in the
+# file, tagged at the commit that run built, so that the attached source matches the APK.
+
+on:
+  push:
+    branches: ["stage"]
+    paths: ["docs/releases/*.md", ".github/workflows/warsha-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency: warsha-release
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish what is not published yet
+        run: |
+          for notes in docs/releases/*.md; do
+            tag=$(basename "$notes" .md)
+            if gh release view "$tag" > /dev/null 2>&1; then echo "$tag exists"; continue; fi
+            run=$(sed -n 's/^<!-- run: \([0-9]*\) -->$/\1/p' "$notes")
+            title=$(sed -n 's/^<!-- title: \(.*\) -->$/\1/p' "$notes")
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.conclusion == "success") | .head_sha')
+            test -n "$commit" || { echo "::error::Run $run did not succeed"; exit 1; }
+            mkdir -p "out/$tag" work
+            gh run download "$run" --name warsha-small-apk --dir work/apk
+            gh run download "$run" --name warsha-tools-arm64 --dir work/tools
+            mv work/apk/*.apk "out/$tag/Warsha-AI-${tag#v}-arm64.apk"
+            mv work/tools/assets-arm64-v8a.zip "out/$tag/"
+            (cd "out/$tag" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -l)
+            grep -v '^<!-- \(run\|title\): ' "$notes" > work/notes.md
+            pre=; case "$tag" in *-*) pre=--prerelease ;; esac
+            gh release create "$tag" --target "$commit" --title "$title" --notes-file work/notes.md $pre "out/$tag"/*
+            gh release view "$tag" --json url,isPrerelease,tagName,assets --jq '.url, .tagName, (.assets[] | "\(.name) \(.size)")'
+            rm -rf work "out/$tag"
+          done
