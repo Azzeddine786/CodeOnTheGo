@@ -75,6 +75,20 @@ def install():
         sh(f"{demo} {c}")
 
 
+def diagnose():
+    """Can this image run the IDE's arm64 programs at all, as the app's own user?"""
+    print("@@DIAGNOSE")
+    owner = sh(f"stat -c %U /data/data/{PKG}")
+    context = sh(f"ls -Zd /data/data/{PKG}").split()[0]
+    print(owner, context, sh("cat /proc/sys/fs/binfmt_misc/arm64_dyn; getprop | grep -i 'native.bridge'; getenforce"))
+    base = f"/data/data/{PKG}/files/diag"
+    print(sh(f"mkdir -p {base} && cd {base} && unzip -oq /sdcard/Download/assets-arm64-v8a.zip bootstrap.zip && unzip -oq bootstrap.zip && ls && chmod -R 755 {base} && chown -R {owner}:{owner} {base} && chcon -R {context} {base}"))
+    run = f"LD_LIBRARY_PATH={base}/lib {base}/bin/bash --version"
+    print("as root:", sh(run + " 2>&1 | head -3"))
+    print("as the app:", sh(f"su {owner} sh -c '{run}' 2>&1 | head -3"))
+    print("\n".join(sh("dmesg | grep -iE 'avc|binfmt' | tail -8; logcat -d | grep -E 'avc: ' | tail -8").splitlines()))
+
+
 def setup():
     sh(f"am start -W -n {UI}.HubActivity"); time.sleep(6)
     sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --activity-clear-task -n {PKG}/.activities.SplashActivity"); time.sleep(10)
@@ -91,13 +105,14 @@ def setup():
             say(f"SETUP {i * 20}s")
         if i == 2:
             shot("installing")
-        if "MainActivity" in now:
+        if "MainActivity" in now or any("Unable to install" in t for t in texts()):
             break
         if i == 1 and "Finish installation" in texts() and find(lambda n: n.get("text") == "Finish installation" and n.get("enabled") == "true", tries=1) is not None:
             say("SETUP DID NOT START", tree=True)
             tap_text("Finish installation")
     if "MainActivity" not in resumed():
-        print("\n".join(sh("logcat -d *:W").splitlines()[-120:]))
+        print("\n".join(l for l in sh("logcat -d").splitlines() if re.search(r"second.stage|ndk_transl|avc:.*(codeonthego|untrusted)|AssetsInst|TerminalInst|AppShell|binfmt|AssetsInstallation|Caused by", l))[-14000:])
+        diagnose()
         shot("setup-failed")
         raise SystemExit("setup did not finish")
     say("HOME", tree=True)
