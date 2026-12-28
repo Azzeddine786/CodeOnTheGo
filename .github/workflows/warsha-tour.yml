@@ -1,0 +1,53 @@
+name: Warsha tour
+
+# Takes the screenshots of the README with the newest APK on an emulator.
+
+on:
+  push:
+    branches: ["tour/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
+          command -v convert || { sudo apt-get update -q && sudo apt-get install -yq imagemagick; }
+
+      - name: Fetch the newest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow warsha.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run" --name warsha-small-apk --dir apk
+          mv apk/*.apk app.apk
+          ls -l app.apk
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take the tour
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 4
+          ram-size: 8192M
+          heap-size: 576M
+          disk-size: 24G
+          disable-animations: true
+          script: python3 scripts/warsha-tour.py app.apk app.apk PROJECT_PATH
