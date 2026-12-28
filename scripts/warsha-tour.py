@@ -88,12 +88,19 @@ def diagnose():
     adb("push", "links.sh", "/data/local/tmp/links.sh")
     print(sh("sh /data/local/tmp/links.sh 2>&1 | tail -3"))
     sh(f"chmod -R 755 {files}; chown -R {owner}:{owner} {files}; restorecon -R {files}")
-    env = f"HOME={files}/home PREFIX={usr} TMPDIR={usr}/tmp LD_LIBRARY_PATH={usr}/lib PATH={usr}/bin:/system/bin TERMUX__PREFIX={usr} TERMUX_APP__DATA_DIR=/data/data/{PKG}"
+    env = f"HOME={files}/home PREFIX={usr} TMPDIR={usr}/tmp PATH={usr}/bin:/system/bin TERMUX__PREFIX={usr} TERMUX_APP__DATA_DIR=/data/data/{PKG}"
     second = sh(f"find {usr}/etc/termux -name '*second-stage.sh'")
     print("script:", second)
     print(sh(f"cat {second}")[:7000])
-    for command in (f"{usr}/bin/bash --version", f"{usr}/bin/dpkg --version", f"{usr}/bin/bash -x {second}", f"{usr}/lib/jvm/java-21-openjdk/bin/java -version"):
-        print(f"$ {command}\n", sh(f"su {owner} sh -c '{env} {command}; echo exit $?' 2>&1 | tail -45"))
+    app = lambda command, tail=40: print(f"$ {command}\n", sh(f"su {owner} sh -c '{env} {command}; echo exit $?' 2>&1 | tail -{tail}"), flush=True)
+    app(f"{usr}/bin/bash --version", 3)
+    app(f"{usr}/bin/dpkg --version", 3)
+    app(f"{usr}/bin/bash {second}", 60)
+    print("info scripts", sh(f"ls {usr}/var/lib/dpkg/info/*.postinst"))
+    app(f"{usr}/lib/jvm/java-21-openjdk/bin/java -version", 5)
+    app(f"{usr}/lib/jvm/java-21-openjdk/bin/java -Xint -version", 5)
+    print("tombstones", sh("ls -la /data/tombstones | tail -5; grep -hE '^(Cmdline|signal|Abort|pid)' /data/tombstones/tombstone_* 2>/dev/null | tail -20"))
+    print("env in the app:", sh(f"cat {usr}/etc/termux/termux.env 2>/dev/null | head -40"))
 
 
 def setup():
