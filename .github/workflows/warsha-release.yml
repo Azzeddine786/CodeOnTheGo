@@ -24,13 +24,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Publish what is not published yet
+      - name: Publish new releases and update the pages of the others
         run: |
           for notes in docs/releases/*.md; do
             tag=$(basename "$notes" .md)
-            if gh release view "$tag" > /dev/null 2>&1; then echo "$tag exists"; continue; fi
             run=$(sed -n 's/^<!-- run: \([0-9]*\) -->$/\1/p' "$notes")
             title=$(sed -n 's/^<!-- title: \(.*\) -->$/\1/p' "$notes")
+            grep -v '^<!-- \(run\|title\): ' "$notes" > "$RUNNER_TEMP/notes.md"
+            if gh release view "$tag" > /dev/null 2>&1; then
+              # The files of a published release never change here, only its page.
+              gh release edit "$tag" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" --prerelease=false
+              continue
+            fi
             commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.conclusion == "success") | .head_sha')
             test -n "$commit" || { echo "::error::Run $run did not succeed"; exit 1; }
             mkdir -p "out/$tag" work
@@ -39,9 +44,7 @@ jobs:
             mv work/apk/*.apk "out/$tag/Warsha-AI-${tag#v}-arm64.apk"
             mv work/tools/assets-arm64-v8a.zip "out/$tag/"
             (cd "out/$tag" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -l)
-            grep -v '^<!-- \(run\|title\): ' "$notes" > work/notes.md
-            pre=; case "$tag" in *-*) pre=--prerelease ;; esac
-            gh release create "$tag" --target "$commit" --title "$title" --notes-file work/notes.md $pre "out/$tag"/*
-            gh release view "$tag" --json url,isPrerelease,tagName,assets --jq '.url, .tagName, (.assets[] | "\(.name) \(.size)")'
+            gh release create "$tag" --target "$commit" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" "out/$tag"/*
+            gh release view "$tag" --json url,tagName,assets --jq '.url, .tagName, (.assets[] | "\(.name) \(.size)")'
             rm -rf work "out/$tag"
           done

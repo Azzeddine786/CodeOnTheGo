@@ -4,7 +4,7 @@
 
 <br>
 
-[![تحميل](https://img.shields.io/badge/Download-beta-0F4C5C?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Azzeddine786/CodeOnTheGo/releases)
+[![تحميل](https://img.shields.io/badge/Download-beta-0F4C5C?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Azzeddine786/CodeOnTheGo/releases/latest)
 [![ادعم المشروع](https://img.shields.io/badge/Support-PayPal-F4A259?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/azzddine)
 
 [English](README.md) · **العربية**
@@ -38,7 +38,7 @@
 
 تحتاج هاتفاً 64 بت بنظام Android 9 أو أحدث، ونحو 6 غيغابايت فارغة.
 
-1. افتح [**Releases**](https://github.com/Azzeddine786/CodeOnTheGo/releases) وحمّل الملفين:
+1. افتح [**Releases**](https://github.com/Azzeddine786/CodeOnTheGo/releases/latest) وحمّل الملفين:
    - `Warsha-AI-…-arm64.apk`: التطبيق.
    - `assets-arm64-v8a.zip`: ‏JDK وAndroid SDK وGradle للهاتف.
 2. اترك ملف zip في مجلد **Download** دون فك ضغطه ودون تغيير اسمه.

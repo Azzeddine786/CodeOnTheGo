@@ -4,7 +4,7 @@
 
 <br>
 
-[![Download](https://img.shields.io/badge/Download-beta-0F4C5C?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Azzeddine786/CodeOnTheGo/releases)
+[![Download](https://img.shields.io/badge/Download-beta-0F4C5C?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Azzeddine786/CodeOnTheGo/releases/latest)
 [![Support](https://img.shields.io/badge/Support-PayPal-F4A259?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/azzddine)
 
 [![Build](https://github.com/Azzeddine786/CodeOnTheGo/actions/workflows/warsha.yml/badge.svg)](https://github.com/Azzeddine786/CodeOnTheGo/actions/workflows/warsha.yml)
@@ -51,7 +51,7 @@
 
 You need a 64-bit phone with Android 9 or newer and about 6 GB of free space.
 
-1. Open [**Releases**](https://github.com/Azzeddine786/CodeOnTheGo/releases) and download both files:
+1. Open [**Releases**](https://github.com/Azzeddine786/CodeOnTheGo/releases/latest) and download both files:
    - `Warsha-AI-…-arm64.apk`, the app
    - `assets-arm64-v8a.zip`, the JDK, Android SDK and Gradle for the phone
 2. Leave the zip in the phone's **Download** folder. Do not unpack or rename it.
