@@ -256,13 +256,20 @@ def open_file():
     tap_text("MainActivity.kt", tries=2); time.sleep(6)
     say("FILE", tree=True)
     shot("editor")
-    tap_text("Open project menu", tries=1)
 
 
 def project_hub():
-    sh(f"am start -W -n {UI}.HubActivity"); time.sleep(5)
+    """Through the button in the editor's side bar, the way a user gets there."""
+    tap_text("Open project menu"); time.sleep(3)
+    say("SIDEBAR", tree=True)
+    tap_text("Warsha center"); time.sleep(5)
     say("HUB WITH PROJECT")
     shot("hub-project")
+    tap_text("AI agents"); time.sleep(4)
+    say("AGENTS FROM HUB")
+    sh("input keyevent KEYCODE_BACK"); time.sleep(2)
+    tap_text("Back to the editor"); time.sleep(3)
+    print("back in", resumed())
 
 
 def dark():
@@ -283,7 +290,7 @@ def home():
             break
         sh("input keyevent KEYCODE_BACK"); time.sleep(3)
         say("BACK", tree=True)
-        for answer in ("Close without saving", "Close project", "Yes", "Close"):
+        for answer in ("Close without saving", "Close"):
             if tap_text(answer, tries=1):
                 break
         time.sleep(3)
@@ -342,7 +349,7 @@ def arabic():
 
 
 def main():
-    for f in (install, start_screen, provider, agents, others, open_file, project_hub, dark, home, arabic):
+    for f in (install, open_file, project_hub, home):
         step(f)
     print(crashes()[:6000])
 
