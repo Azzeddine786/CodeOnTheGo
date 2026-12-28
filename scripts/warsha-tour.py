@@ -32,8 +32,15 @@ def resumed():
     return (re.findall(r"ResumedActivity: .*?/(\S+?) ", sh("dumpsys activity activities")) or ["?"])[0]
 
 
-def tap_text(text, tries=6, exact=False):
-    n = find(lambda n: (n.get("text") or "") == text if exact else text.lower() in (n.get("text") or "").lower(), tries=tries)
+def tap_text(text, tries=6):
+    """Prefers the view with exactly this text: "Keep offline" is a button and part of a sentence."""
+    n = None
+    for _ in range(tries):
+        seen = [n for n in nodes() if text.lower() in (n.get("text") or n.get("content-desc") or "").lower()]
+        n = next((n for n in seen if (n.get("text") or n.get("content-desc")).lower() == text.lower()), seen[0] if seen else None)
+        if n is not None:
+            break
+        time.sleep(1.5)
     if n is None:
         print(f"no '{text}' on screen", flush=True)
         return False
@@ -86,6 +93,13 @@ def setup():
             shot("installing")
         if "MainActivity" in now:
             break
+        if i == 1 and "Finish installation" in texts() and find(lambda n: n.get("text") == "Finish installation" and n.get("enabled") == "true", tries=1) is not None:
+            say("SETUP DID NOT START", tree=True)
+            tap_text("Finish installation")
+    if "MainActivity" not in resumed():
+        print("\n".join(sh("logcat -d *:W").splitlines()[-120:]))
+        shot("setup-failed")
+        raise SystemExit("setup did not finish")
     say("HOME", tree=True)
     time.sleep(3)
     shot("home")
