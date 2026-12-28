@@ -76,17 +76,24 @@ def install():
 
 
 def diagnose():
-    """Can this image run the IDE's arm64 programs at all, as the app's own user?"""
+    """Repeats the setup of the terminal by hand, to see the output that the app does not log."""
     print("@@DIAGNOSE")
     owner = sh(f"stat -c %U /data/data/{PKG}")
-    context = sh(f"ls -Zd /data/data/{PKG}").split()[0]
-    print(owner, context, sh("cat /proc/sys/fs/binfmt_misc/arm64_dyn; getprop | grep -i 'native.bridge'; getenforce"))
-    base = f"/data/data/{PKG}/files/diag"
-    print(sh(f"mkdir -p {base} && cd {base} && unzip -oq /sdcard/Download/assets-arm64-v8a.zip bootstrap.zip && unzip -oq bootstrap.zip && ls && chmod -R 755 {base} && chown -R {owner}:{owner} {base} && chcon -R {context} {base}"))
-    run = f"LD_LIBRARY_PATH={base}/lib {base}/bin/bash --version"
-    print("as root:", sh(run + " 2>&1 | head -3"))
-    print("as the app:", sh(f"su {owner} sh -c '{run}' 2>&1 | head -3"))
-    print("\n".join(sh("dmesg | grep -iE 'avc|binfmt' | tail -8; logcat -d | grep -E 'avc: ' | tail -8").splitlines()))
+    files = f"/data/data/{PKG}/files"
+    usr = f"{files}/usr"
+    sh(f"rm -rf {usr}; mkdir -p {usr} {files}/home && cd {usr} && unzip -oq /sdcard/Download/assets-arm64-v8a.zip bootstrap.zip && unzip -oq bootstrap.zip && rm bootstrap.zip")
+    links = sh(f"cat {usr}/SYMLINKS.txt").splitlines()
+    script = "\n".join(f"mkdir -p '{usr}/{n.rsplit('/', 1)[0] if '/' in n else ''}'; ln -sf '{o}' '{usr}/{n}'" for o, n in (l.split("\u2190") for l in links if "\u2190" in l))
+    open("links.sh", "w").write(script)
+    adb("push", "links.sh", "/data/local/tmp/links.sh")
+    print(sh("sh /data/local/tmp/links.sh 2>&1 | tail -3"))
+    sh(f"chmod -R 755 {files}; chown -R {owner}:{owner} {files}; restorecon -R {files}")
+    env = f"HOME={files}/home PREFIX={usr} TMPDIR={usr}/tmp LD_LIBRARY_PATH={usr}/lib PATH={usr}/bin:/system/bin TERMUX__PREFIX={usr} TERMUX_APP__DATA_DIR=/data/data/{PKG}"
+    second = sh(f"find {usr}/etc/termux -name '*second-stage.sh'")
+    print("script:", second)
+    print(sh(f"cat {second}")[:7000])
+    for command in (f"{usr}/bin/bash --version", f"{usr}/bin/dpkg --version", f"{usr}/bin/bash -x {second}", f"{usr}/lib/jvm/java-21-openjdk/bin/java -version"):
+        print(f"$ {command}\n", sh(f"su {owner} sh -c '{env} {command}; echo exit $?' 2>&1 | tail -45"))
 
 
 def setup():

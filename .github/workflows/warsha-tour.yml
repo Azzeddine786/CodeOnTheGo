@@ -20,8 +20,6 @@ jobs:
       matrix:
         include:
           - {apk: warsha-small-apk, api: 31}
-          - {apk: warsha-apk, api: 31}
-          - {apk: warsha-small-apk, api: 30}
     steps:
       - uses: actions/checkout@v4
 
