@@ -274,4 +274,4 @@ Not unit-testable, so covered by on-device QA via the "Steps to QA" field on ADF
 - [docs/features/kotlin-goto-definition.md](kotlin-goto-definition.md) - the sibling feature whose helpers and fixture this reuses
 - [ADR 0010](../adr/0010-navigation-resolves-via-analysis-api.md) - navigation resolves via the Analysis API, not the symbol index
 - [ADR 0011](../adr/0011-command-analysis-priority.md) - user-invoked commands get their own analysis priority
-- [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md)

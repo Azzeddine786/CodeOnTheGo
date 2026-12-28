@@ -38,6 +38,6 @@ That split has a cost: two ways to build a screen, manual view-state wiring, boi
 
 ## Related
 
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — technology stack (UI), state management & UDF.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — technology stack (UI), state management & UDF.
 - [ADR 0006](0006-koin-dependency-injection.md) — Koin DI (unchanged by this decision).
-- [REVIEW.md](../../REVIEW.md) — §8 Accessibility, §9 Contextual help (rules that need Compose equivalents).
+- [REVIEW.md](../upstream/REVIEW.md) — §8 Accessibility, §9 Contextual help (rules that need Compose equivalents).

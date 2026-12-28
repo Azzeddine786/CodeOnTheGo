@@ -288,4 +288,4 @@ The sheet, `prepare()`/`ActionData`, the N+1 undo and the new tooltip row are no
 - [kotlin-extract-method.md](kotlin-extract-method.md) - ADFA-5080; the branch this one is based on, and the precedent for R12's edit ordering
 - ADFA-5081 - code action edits should be a single undo step (fixes R12's consequence)
 - ADFA-4825 - semantic rename, the remaining member of the family
-- [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md)

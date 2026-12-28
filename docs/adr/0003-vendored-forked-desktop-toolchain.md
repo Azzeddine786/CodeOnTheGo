@@ -32,7 +32,7 @@ Substituted modules:
 
 **Negative / costs**
 - A large vendored source subtree and ongoing maintenance: tracking upstream and JDK/AGP/Gradle updates.
-- The **majority of suppressed scanner findings live in these subtrees** — treated as vendored code (suppress-only, never "fixed" to our standards) per [SECURITY.md](../../SECURITY.md).
+- The **majority of suppressed scanner findings live in these subtrees** — treated as vendored code (suppress-only, never "fixed" to our standards) per [SECURITY.md](../upstream/SECURITY.md).
 - Onboarding cost: contributors must understand both the substitution model **and** the runtime-toolchain vs. Tooling-API distinction before touching builds.
 
 ## Alternatives considered
@@ -45,5 +45,5 @@ Substituted modules:
 ## Related
 
 - [ADR 0002](0002-on-device-builds-via-gradle-tooling-api.md) — the **separate** out-of-process JDK + Tooling API that runs Gradle builds (contrast, not the consumer of this toolchain).
-- [SECURITY.md](../../SECURITY.md) — vendored-code suppression policy.
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — dependency-substitution rules.
+- [SECURITY.md](../upstream/SECURITY.md) — vendored-code suppression policy.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — dependency-substitution rules.

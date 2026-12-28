@@ -145,7 +145,7 @@ Keep event names/params stable and low-cardinality; **no PII, file paths with us
 
 ## 8. Accessibility — every actionable view speaks, and every screen scales
 
-CoGo serves visually-impaired developers, so TalkBack support is a correctness requirement, not a nice-to-have (pattern set by ADFA-2667). New UI is Compose ([§10](#10-architecture-alignment) / [ADR 0009](docs/adr/0009-jetpack-compose-for-new-ui.md)), so each rule gives the View and Compose form — the requirement is the same in either.
+CoGo serves visually-impaired developers, so TalkBack support is a correctness requirement, not a nice-to-have (pattern set by ADFA-2667). New UI is Compose ([§10](#10-architecture-alignment) / [ADR 0009](../adr/0009-jetpack-compose-for-new-ui.md)), so each rule gives the View and Compose form — the requirement is the same in either.
 
 - **Label every actionable view.** Buttons, `ImageButton`s, and icon-only controls need a `contentDescription`.
   - *View:* `android:contentDescription="@string/cd_…"`; an unlabeled icon button reads as "unlabeled button".
@@ -183,11 +183,11 @@ Help in CoGo is reached by **long-press**, anywhere: a progressive three-tier ex
 
 Hold the change to the patterns in [ARCHITECTURE.md](ARCHITECTURE.md). The key rules are inlined here as a checklist so you can review without chasing links (the linked docs are the authoritative detail):
 
-- [ ] **New UI is Jetpack Compose** ([ADR 0009](docs/adr/0009-jetpack-compose-for-new-ui.md)) — a new XML layout / `Fragment`-rendered screen for the IDE's own UI should be sent back. Compose changes only the view layer; the rest of this list still applies. (Existing XML screens are fine until reworked.)
+- [ ] **New UI is Jetpack Compose** ([ADR 0009](../adr/0009-jetpack-compose-for-new-ui.md)) — a new XML layout / `Fragment`-rendered screen for the IDE's own UI should be sent back. Compose changes only the view layer; the rest of this list still applies. (Existing XML screens are fine until reworked.)
 - [ ] **UDF:** new screens use `ViewModel` + `StateFlow<UiState>`, sealed `UiEvent`/`UiEffect`, repository for data. Composables collect state via `collectAsStateWithLifecycle()` (lifecycle-aware; `collectAsState()` only for platform-agnostic/KMP code, which we don't have); keep I/O and business logic out of composables/Activities.
-- [ ] **State shape:** mutually-exclusive states (loading/content/error/…) are a **sealed** type, not a `data class` of independent `Boolean`s that can contradict each other. See [ADR 0001](docs/adr/0001-prefer-room-for-persistence.md)'s sibling guidance in ARCHITECTURE.md → State Management.
+- [ ] **State shape:** mutually-exclusive states (loading/content/error/…) are a **sealed** type, not a `data class` of independent `Boolean`s that can contradict each other. See [ADR 0001](../adr/0001-prefer-room-for-persistence.md)'s sibling guidance in ARCHITECTURE.md → State Management.
 - [ ] **DI via Koin** (constructor injection); register new singletons/viewModels in the module — no hand-rolled singletons or service locators.
-- [ ] **Persistence:** prefer **Room** for relational data, filesystem/preferences for settings; raw SQLite only for justified exceptions (prebuilt read-only DBs, performance-critical indexing, cross-boundary schemas — see [ADR 0001](docs/adr/0001-prefer-room-for-persistence.md)).
+- [ ] **Persistence:** prefer **Room** for relational data, filesystem/preferences for settings; raw SQLite only for justified exceptions (prebuilt read-only DBs, performance-critical indexing, cross-boundary schemas — see [ADR 0001](../adr/0001-prefer-room-for-persistence.md)).
 - [ ] **Module boundaries:** the change respects the dependency direction (UI → ViewModel → Repository → data source; features depend on `common`/`utils`, not the reverse). No new cross-feature or upward dependency.
 - [ ] **UI safety:** never place our UI over the two Android system bars — the top status bar and the bottom navigation bar (`CLAUDE.md`).
 
@@ -211,7 +211,7 @@ Features that aren't fully stabilized ship behind the **experimental feature fla
 
 ## 13. Consider impact on plugins
 
-The plugin API is **not frozen** and we don't yet guarantee backward/binary compatibility (see [plugin-api.md](docs/plugin-api.md)). So the bar isn't "never break plugins" — it's **don't break them by accident**.
+The plugin API is **not frozen** and we don't yet guarantee backward/binary compatibility (see [plugin-api.md](../plugin-api.md)). So the bar isn't "never break plugins" — it's **don't break them by accident**.
 
 - **Does the change touch the plugin API surface?** Anything in `:plugin-api` (package `org.appdevforall.codeonthego.plugins`), a manifest `plugin.*` meta-data key, a permission key string, a service interface reached via `ServiceRegistry`, or a format contract (`.cgp`/`.cgt`, the `plugin_documentation.db` schema, `scripts.json`, the `localhost:6174` help URLs). If so, treat it as a contract change.
 - **If it breaks compatibility, is that deliberate and documented?** The PR should say what breaks, who's affected, and why it's worth it. Watch the Kotlin traps that look source-compatible but aren't — data-class constructor params, enum constants, methods added to plugin-implemented interfaces (plugin-api.md lists them).

@@ -183,4 +183,4 @@ The action's `prepare()`/`ActionData` path is not unit-testable, consistent with
 ## Related
 
 - [ADR 0010](../adr/0010-navigation-resolves-via-analysis-api.md) - navigation resolves via the Analysis API, not the symbol index
-- [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md)

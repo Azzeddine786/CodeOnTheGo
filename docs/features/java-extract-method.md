@@ -328,4 +328,4 @@ The sheet, `prepare()`/`ActionData`, the two-step undo and the new tooltip row a
 - ADFA-5047 - Java extract variable, which contributed every primitive reused here
 - ADFA-4821 - the code-action parity table this ticket comes from
 - ADFA-5081 - code action edits should be a single undo step (fixes R15's consequence)
-- [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md)

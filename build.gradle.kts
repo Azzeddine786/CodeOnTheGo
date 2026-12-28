@@ -332,7 +332,6 @@ spotless {
 		endWithNewline()
 
 		target(
-			".githooks/**/*",
 			"scripts/**/*",
 		)
 		targetExclude("scripts/debug-keystore/adfa-keystore.jks")

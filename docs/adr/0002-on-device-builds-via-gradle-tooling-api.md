@@ -43,4 +43,4 @@ The app streams progress/events back from this process and renders them (e.g. `B
 ## Related
 
 - [ADR 0003](0003-vendored-forked-desktop-toolchain.md) — the forked **in-IDE-runtime** toolchain (Java LSP, etc.); a *separate* concern, not what runs Gradle here.
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — build engine module group.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — build engine module group.

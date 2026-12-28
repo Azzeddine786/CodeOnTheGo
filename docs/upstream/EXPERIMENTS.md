@@ -17,7 +17,7 @@ With experiments on, the homepage title reads "Code on the Go." with a trailing 
 
 ## The list: `Experiment`
 
-[`Experiment.kt`](common/src/main/java/org/appdevforall/codeonthego/utils/Experiment.kt) holds one entry per experimental feature. That enum is the complete list.
+[`Experiment.kt`](../../common/src/main/java/org/appdevforall/codeonthego/utils/Experiment.kt) holds one entry per experimental feature. That enum is the complete list.
 
 | Field | Meaning |
 |---|---|
@@ -47,7 +47,7 @@ Do it in one PR, then close the ticket.
 
 ## Nightly stale-experiment report
 
-[`stale-experiments.yml`](.github/workflows/stale-experiments.yml) runs nightly and on demand. It reads each `jiraKey` from `Experiment.kt`, and in the run summary it lists every experiment whose ticket is Done: the decision is made, but the gate is still in the code. It only reports, so it never fails a build.
+[`stale-experiments.yml`](../../.github/workflows/stale-experiments.yml) runs nightly and on demand. It reads each `jiraKey` from `Experiment.kt`, and in the run summary it lists every experiment whose ticket is Done: the decision is made, but the gate is still in the code. It only reports, so it never fails a build.
 
 ## Plugins
 

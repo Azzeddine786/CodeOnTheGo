@@ -5,7 +5,7 @@ word means one thing across code, tickets, PRs, and conversation.
 
 This file is a **glossary only**. It holds no implementation detail and no decision
 rationale - decisions live in [docs/adr/](../adr/), structure lives in
-[ARCHITECTURE.md](../../ARCHITECTURE.md).
+[ARCHITECTURE.md](../upstream/ARCHITECTURE.md).
 
 ## Terms
 
@@ -55,6 +55,6 @@ reproduce. Contrast a *cold* build, which no runner ever performs in practice.
 
 ## Related
 
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) - module map, layering, tech stack.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) - module map, layering, tech stack.
 - [docs/adr/](../adr/) - the decisions and their rationale.
-- [CLAUDE.md](../../CLAUDE.md) - build and test invocations.
+- [CLAUDE.md](../upstream/CLAUDE.md) - build and test invocations.

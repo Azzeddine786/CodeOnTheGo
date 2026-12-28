@@ -37,5 +37,5 @@ Consequences for the build:
 
 ## Related
 
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — Build & Module Configuration.
-- [CLAUDE.md](../../CLAUDE.md) — build task commands.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — Build & Module Configuration.
+- [CLAUDE.md](../upstream/CLAUDE.md) — build task commands.

@@ -33,4 +33,4 @@ Use **Koin** for dependency injection.
 
 ## Related
 
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — technology stack (DI).
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — technology stack (DI).

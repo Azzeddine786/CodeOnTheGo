@@ -16,7 +16,7 @@ Build a **custom StrictMode whitelist engine** that suppresses specific, known v
 
 Components (in `app/.../app/strictmode/`): `StrictModeManager`, `WhitelistBuilder`, `WhitelistEngine`, `ViolationDispatcher`, `ViolationListener`, `ViolationHandler`, `StrictModeConfig`, with tests (`WhitelistEngineTest`, `WhitelistRulesTest`).
 
-**Policy:** the whitelist is **only** for vendor/framework violations we can't change. App-owned violations must be **fixed**, not whitelisted. (This is the same suppress-only-what-we-don't-own philosophy applied to security scanners in [SECURITY.md](../../SECURITY.md).)
+**Policy:** the whitelist is **only** for vendor/framework violations we can't change. App-owned violations must be **fixed**, not whitelisted. (This is the same suppress-only-what-we-don't-own philosophy applied to security scanners in [SECURITY.md](../upstream/SECURITY.md).)
 
 ## Consequences
 
@@ -36,5 +36,5 @@ Components (in `app/.../app/strictmode/`): `StrictModeManager`, `WhitelistBuilde
 
 ## Related
 
-- [REVIEW.md](../../REVIEW.md) — §3 threading & StrictMode review guidance.
-- [SECURITY.md](../../SECURITY.md) — the parallel suppress-only-vendor policy for scanners.
+- [REVIEW.md](../upstream/REVIEW.md) — §3 threading & StrictMode review guidance.
+- [SECURITY.md](../upstream/SECURITY.md) — the parallel suppress-only-vendor policy for scanners.

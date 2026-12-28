@@ -27,7 +27,7 @@ The IDE's build and shell flows run through this environment.
 - License-compatible with our GPLv3 project.
 
 **Negative / costs**
-- A large native/runtime surface and a real **security consideration**: Termux executes arbitrary commands, so command-execution sinks must be handled carefully (see [SECURITY.md](../../SECURITY.md)).
+- A large native/runtime surface and a real **security consideration**: Termux executes arbitrary commands, so command-execution sinks must be handled carefully (see [SECURITY.md](../upstream/SECURITY.md)).
 - Maintenance: tracking Termux upstream and integrating it with our build orchestration.
 - Adds to APK size and the set of native components per ABI ([ADR 0005](0005-per-abi-product-flavors.md)).
 
@@ -38,5 +38,5 @@ The IDE's build and shell flows run through this environment.
 
 ## Related
 
-- [SECURITY.md](../../SECURITY.md) — command-execution surface.
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — shell module group.
+- [SECURITY.md](../upstream/SECURITY.md) — command-execution surface.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — shell module group.

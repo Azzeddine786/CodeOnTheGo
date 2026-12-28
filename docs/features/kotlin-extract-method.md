@@ -318,4 +318,4 @@ The sheet, `prepare()`/`ActionData`, the two-step undo and the new tooltip row a
 - ADFA-5082 - a reassigned outer `var` as the single output (R7)
 - ADFA-5178 - shorten signature type text to match extract variable (revisits R5's fully-qualified rendering)
 - ADFA-5048 - Java extract method, the sibling in `lsp/java`
-- [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md)

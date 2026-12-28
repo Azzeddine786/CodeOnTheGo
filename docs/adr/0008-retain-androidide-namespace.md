@@ -23,7 +23,7 @@ The decisive constraint, though, is the **terminal bootstrap packages** (built s
 - Avoids a massive, high-risk refactor and the churn it would cause across vendored substitutions and the `R` class.
 
 **Negative / costs**
-- The codebase namespace doesn't match the product name, confusing to newcomers. [CLAUDE.md](../../CLAUDE.md) and [ARCHITECTURE.md](../../ARCHITECTURE.md) call this out so the mismatch is expected, not surprising.
+- The codebase namespace doesn't match the product name, confusing to newcomers. [CLAUDE.md](../upstream/CLAUDE.md) and [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) call this out so the mismatch is expected, not surprising.
 - Care is needed to ensure user-facing strings/branding are overridden and no "AndroidIDE" naming leaks to users.
 
 ## Alternatives considered
@@ -33,6 +33,6 @@ The decisive constraint, though, is the **terminal bootstrap packages** (built s
 
 ## Related
 
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — overview note on the namespace/product-name mismatch.
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — overview note on the namespace/product-name mismatch.
 - [ADR 0003](0003-vendored-forked-desktop-toolchain.md) — vendored coordinates that a rename would disrupt.
 - [ADR 0017](0017-rename-to-appdevforall-codeonthego-namespace.md) — supersedes this decision.

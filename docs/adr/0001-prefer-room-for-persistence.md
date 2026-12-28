@@ -64,4 +64,4 @@ The **Recent Projects** feature (`app/.../roomData/recentproject/`, `RecentProje
 
 ## Related
 
-- [ARCHITECTURE.md](../../ARCHITECTURE.md) — persistence policy (authoritative model).
+- [ARCHITECTURE.md](../upstream/ARCHITECTURE.md) — persistence policy (authoritative model).

@@ -1,111 +1,105 @@
-> **This is Warsha AI, a modified version of [Code on the Go](https://github.com/appdevforall/CodeOnTheGo) (changed since 2026-12-27).** It adds on-device AI agents, a build center, signing and release checks. It is not made or endorsed by App Dev For All. License: GPL-3.0, as the original.
->
-> Documentation in Arabic: [architecture](docs/warsha/ARCHITECTURE.md) · [build](docs/warsha/BUILD.md) · [status](docs/warsha/STATUS.md) · [tests](docs/warsha/TEST_REPORT.md) · [licenses](docs/warsha/LICENSES.md) · [merge plan](docs/warsha/MERGE_PLAN.md)
+<div align="center">
 
- <p align="center">
-  <img src="./images/ADFA_logo.png" alt="Code On The Go" width="80" height="80"/>
-</p>
-<p align="center">
-  💖 <strong>If you believe in our mission or just love our tools, please <a href="https://github.com/sponsors/appdevforall">sponsor our work</a>.</strong> 💖
-</p>
-<h2 align="center"><b>Code On The Go</b></h2>
-<p align="center">
- Code on the Go is an IDE that lets you build Android apps on Android phones, without needing a traditional computer or Internet access. Code on the Go is a project of App Dev for All, a philanthropic venture focused on lowering the barriers to Android app development. </p>
-<p><br>
+<img src="docs/images/banner.png" alt="Warsha AI: build Android apps on your phone, with AI agents that ask first" width="100%">
 
-<p align="center">
-<img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License"></p>
 <br>
 
-<p align="center">
-  <a href="https://github.com/appdevforall/CodeOnTheGo/issues">Report a bug or request a feature</a> &nbsp; &#8226; &nbsp;
-   <a href="https://github.com/appdevforall/CodeOnTheGo/discussions">Support and discussions forum</a>&nbsp; &#8226; &nbsp;
-   <a href="https://t.me/CodeOnTheGoOfficial">Telegram channel</a> &nbsp; &#8226; &nbsp;
-<a href="https://github.com/appdevforall/CodeOnTheGo/wiki/Code-on-the-Go-Knowledge-Base">Knowledge base</a>
-</p>
+[![Download](https://img.shields.io/badge/Download-beta-0F4C5C?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Azzeddine786/CodeOnTheGo/releases)
+[![Support](https://img.shields.io/badge/Support-PayPal-F4A259?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/azzddine)
 
-## Code on the Go and AndroidIDE
+[![Build](https://github.com/Azzeddine786/CodeOnTheGo/actions/workflows/warsha.yml/badge.svg)](https://github.com/Azzeddine786/CodeOnTheGo/actions/workflows/warsha.yml)
+![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
+![arm64](https://img.shields.io/badge/arm64-64--bit-555)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-Code on the Go is the successor to [AndroidIDE](https://github.com/AndroidIDEOfficial/AndroidIDE), a popular mobile IDE that was archived in 2024. Code on the Go is actively maintained and updated weekly by App Dev for All. 
+**English** · [العربية](README.ar.md)
 
-## Installation
+</div>
 
-Download the [Code on the Go APK](https://www.appdevforall.org/code-on-the-go?utm_source=gh&utm_medium=readme) from the [App Dev for All](https://www.appdevforall.org/?utm_source=gh&utm_medium=readme) website.
+**Warsha** (ورشة, *workshop*) is a full Android IDE that runs on your phone. Write Kotlin and Java, build with real Gradle, sign, and check the result before release. Eleven AI agents can do the work with you: they plan, edit, test and repair, and **no change reaches your project until you approve it**.
 
+## See it
 
-## Contributing
+| Say what you want | Watch the agents | Approve every line |
+|:---:|:---:|:---:|
+| <img src="docs/images/agents-new.jpg" width="250" alt="Typing a goal for the agents"> | <img src="docs/images/agents-review.jpg" width="250" alt="Agents at work, waiting for a review"> | <img src="docs/images/review.jpg" width="250" alt="Reviewing a change line by line"> |
+| **Code in a real editor** | **One place for every tool** | **Check before you publish** |
+| <img src="docs/images/editor.jpg" width="250" alt="Kotlin code in the editor"> | <img src="docs/images/hub.jpg" width="250" alt="The Warsha center"> | <img src="docs/images/release.jpg" width="250" alt="The release report"> |
 
-See the [contributing guide](./CONTRIBUTING.md).
+<sub>Screenshots of the app itself, taken on an Android 12 emulator. The answers of the AI model in them are scripted.</sub>
 
-## Thanks to
+## What you get
 
-Code on the Go includes software developed by the [Apache Software Foundation](https://www.apache.org). Additional thanks to these developers:
+**AI agents that ask first**
+- Project manager, architect, Android developer, Gradle, UI/UX, QA, security, performance, release and documentation agents, led by a supervisor.
+- Every edit is shown as a diff. Deleting files and changing build scripts always waits for you.
+- When a build fails, the agents repair it, and undo a repair that did not help.
+- Work goes on with the screen off, and continues where it stopped if Android closes the app.
+- Bring your own key: Anthropic, OpenAI, Google Gemini, or any OpenAI-compatible server, including one on your own network.
 
-- [Akash Yadav](https://github.com/itsaky) for [AndroidIDE](https://github.com/AndroidIDEOfficial/AndroidIDE)
-- [Rosemoe](https://github.com/Rosemoe) for [CodeEditor](https://github.com/Rosemoe/sora-editor)
-- [Termux](https://github.com/termux) for [Terminal Emulator](https://github.com/termux/termux-app)
-- [Bogdan Melnychuk](https://github.com/bmelnychuk)
-  for [AndroidTreeView](https://github.com/bmelnychuk/AndroidTreeView)
-- [George Fraser](https://github.com/georgewfraser) for
-  the [Java Language Server](https://github.com/georgewfraser/java-language-server)
-- [Vivek](https://github.com/itsvks19) for [LayoutEditor](https://github.com/itsvks19/LayoutEditor)
- 
-Thanks to all the developers who have contributed to this project! 
+**From code to a signed app**
+- Editor with Java, Kotlin and XML support, file tree, Git, terminal and app logs.
+- Build center for debug and release APKs and AABs. Testing center for unit tests.
+- Create, import and back up signing keys. Passwords are never stored.
+- Release center that inspects an APK or AAB and lists what Google Play is likely to reject.
 
-## Contact us
+**Made for the phone**
+- Works in English, Arabic (right to left) and French, in light and dark.
+- API keys are encrypted with Android Keystore. Secrets found in your files are hidden before anything is sent.
 
-- [Website](https://www.appdevforall.org)
-- [Official Telegram channel](https://t.me/CodeOnTheGoOfficial)
-- [Telegram discussions](https://t.me/CodeOnTheGoDiscussions)
-- [Email](mailto:feedback@appdevforall.org)
+## Install
 
-## Documentation and reference materials
-### Creative Commons
-The following PDF is redistributed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
-- Java, Java, Java: Object-Oriented Problem Solving, Third Edition by R. Morelli and R. Walde, previously published by Pearson Education, Inc. (Source: https://open.umn.edu/opentextbooks/textbooks/java-java-java-object-oriented-problem-solving)
-  
-### Free books from Goalkicker.com
-- Android Notes for Professionals (Source: https://goalkicker.com/AndroidBook/)
-- Java Notes for Professionals (Source: https://goalkicker.com/JavaBook/)
-- Kotlin Notes for Professionals (Source: https://goalkicker.com/KotlinBook/)
+You need a 64-bit phone with Android 9 or newer and about 6 GB of free space.
 
-### Third-Party Documentation
-This project includes unmodified documentation from:
+1. Open [**Releases**](https://github.com/Azzeddine786/CodeOnTheGo/releases) and download both files:
+   - `Warsha-AI-…-arm64.apk`, the app
+   - `assets-arm64-v8a.zip`, the JDK, Android SDK and Gradle for the phone
+2. Leave the zip in the phone's **Download** folder. Do not unpack or rename it.
+3. Install the APK, open it and finish the setup.
+4. Create or open a project, wait for the sync, then open the **Warsha center** from the side bar.
+5. Add an AI provider key under **Settings** if you want the agents.
 
-#### Android Mobile App Developer Tools
-licensed under CC BY 4.0:
-https://creativecommons.org/licenses/by/4.0/   
-Source: https://developer.android.com
+> [!IMPORTANT]
+> If the original Code on the Go is installed, uninstall it first: both use the same app id. Projects in `CodeOnTheGoProjects` stay.
 
-#### Kotlin Programming Language
-licensed under CC BY 4.0:
-https://creativecommons.org/licenses/by/4.0/   
-Source: https://kotlinlang.org/
+## State of the project
 
-#### OpenJDK Development Kit (JDK) documentation
-licensed under Debian Open Publications license: 
-https://www.debian.org/opl   
-Source: https://packages.debian.org/unstable/openjdk-17-doc
+This is a **beta**. The build, the agents, key creation, the release report and recovery after a kill are tested automatically, on every change or on an emulator. Building a project on a physical phone still needs reports from real devices. The full list, with what is missing and why, is in [STATUS](docs/warsha/STATUS.md).
 
+Warsha is not on Google Play and cannot be: running a compiler on the phone needs an older `targetSdk` than Play accepts.
+
+## Support the project
+
+Warsha is free and has no ads. If it saves you time, you can help pay for test phones and more work on it:
+
+<a href="https://paypal.me/azzddine"><img src="https://img.shields.io/badge/Donate_with-PayPal-F4A259?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate with PayPal"></a>
+
+A star, a [bug report](https://github.com/Azzeddine786/CodeOnTheGo/issues) or a translation helps too.
+
+## Build it yourself
+
+```sh
+python3 scripts/warsha-google-services.py   # placeholder, belongs to no real Firebase project
+./gradlew :app:assembleV8Small
+```
+
+| | |
+|---|---|
+| [Build guide](docs/warsha/BUILD.md) | GitHub Actions, your computer, Android Studio |
+| [Architecture](docs/warsha/ARCHITECTURE.md) | How the engine, the screens and the IDE fit together |
+| [Test report](docs/warsha/TEST_REPORT.md) | What was run and what was not |
+| [Contributing](CONTRIBUTING.md) | Where to start |
+
+## Author
+
+Warsha AI is created and maintained by **[Azzeddine](https://github.com/Azzeddine786)**.
+
+## Built on
+
+Warsha AI is a modified version of [**Code on the Go**](https://github.com/appdevforall/CodeOnTheGo) by App Dev for All, which continues [AndroidIDE](https://github.com/AndroidIDEOfficial/AndroidIDE) by Akash Yadav and uses [Termux](https://github.com/termux) for its terminal. The editor, the terminal, the language servers and the on-device Gradle service are their work. The agents, the Warsha center and its build, signing, testing and release tools were added here, starting on 2026-12-27. App Dev for All did not make this version and does not endorse it.
+
+Third-party material and its licenses: [upstream README](docs/upstream/README.md) · [license inventory](docs/warsha/LICENSES.md).
 
 ## License
 
-```
-Code On The Go is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-Code On The Go is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with Code On The Go.  If not, see <https://www.gnu.org/licenses/>.
-```
-
-Any violations to the license can be reported either by opening an issue or writing a mail to us
-directly.
-
-
+[GPL-3.0](LICENSE). You may use, share and change Warsha, and if you hand out a changed version you must share its source under the same license. It comes without any warranty.
