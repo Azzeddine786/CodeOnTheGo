@@ -112,22 +112,28 @@ class Model(BaseHTTPRequestHandler):
         done = sum(bool(m.get("tool_calls")) for m in request["messages"])
         role = "planner" if "submit_plan" in tools else "developer"
         self.calls.append((time.time(), role, done, self.headers.get("Authorization") == f"Bearer {self.SECRET}"))
+        call = self.reply(role, done, request)
+        if call is None:
+            return
+        delta = {"tool_calls": [{"index": 0, "id": f"c{len(self.calls)}", "function": {"name": call[0], "arguments": json.dumps(call[1])}}]}
+        chunks = [{"choices": [{"delta": delta}]}, {"choices": [{"delta": {}, "finish_reason": "tool_calls"}], "usage": {"prompt_tokens": 100, "completion_tokens": 10}}]
+        self.answer("text/event-stream", "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n")
+
+    def reply(self, role, done, request):
+        """The next tool call, or None to leave the app without an answer."""
         if role == "planner":
-            call = ("submit_plan", {"tasks": [{"id": "greet", "title": "Change the greeting", "role": "DEVELOPER", "instructions": "Edit app/src/main/java/Hello.kt", "depends_on": []}]})
+            return ("submit_plan", {"tasks": [{"id": "greet", "title": "Change the greeting", "role": "DEVELOPER", "instructions": "Edit app/src/main/java/Hello.kt", "depends_on": []}]})
         elif done == 0:
-            call = ("read_file", {"path": "app/src/main/java/Hello.kt"})
+            return ("read_file", {"path": "app/src/main/java/Hello.kt"})
         elif done == 1:
-            call = ("edit_file", {"path": "app/src/main/java/Hello.kt", "old_text": "Hello", "new_text": "Marhaba"})
+            return ("edit_file", {"path": "app/src/main/java/Hello.kt", "old_text": "Hello", "new_text": "Marhaba"})
         else:
             if Model.stalls:
                 Model.stalls -= 1
                 self.stalled.set()
                 time.sleep(90)  # the app is killed meanwhile
-                return
-            call = ("finish", {"summary": "The greeting is changed.", "success": True})
-        delta = {"tool_calls": [{"index": 0, "id": f"c{len(self.calls)}", "function": {"name": call[0], "arguments": json.dumps(call[1])}}]}
-        chunks = [{"choices": [{"delta": delta}]}, {"choices": [{"delta": {}, "finish_reason": "tool_calls"}], "usage": {"prompt_tokens": 100, "completion_tokens": 10}}]
-        self.answer("text/event-stream", "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n")
+                return None
+            return ("finish", {"summary": "The greeting is changed.", "success": True})
 
     def answer(self, kind, body):
         data = body.encode()

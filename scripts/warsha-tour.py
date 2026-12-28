@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Sets the IDE up on an emulator with its real tools, creates and builds a project, and takes screenshots.
+"""Takes the screenshots of the README on an emulator.
 
-Usage: warsha-tour.py <app.apk> <assets-arm64-v8a.zip>
+The screens and what they do are real; the model's answers are scripted. The on-device JDK cannot run here:
+it aborts inside the emulator's arm64 translation, so nothing is built.
+Usage: warsha-tour.py <app.apk> <apk to inspect> <name of the editor's project extra>
 """
 
+import json
 import re
 import sys
 import threading
@@ -75,105 +78,242 @@ def install():
         sh(f"{demo} {c}")
 
 
-def diagnose():
-    """Repeats the setup of the terminal by hand, to see the output that the app does not log."""
-    print("@@DIAGNOSE")
-    owner = sh(f"stat -c %U /data/data/{PKG}")
-    files = f"/data/data/{PKG}/files"
-    usr = f"{files}/usr"
-    sh(f"rm -rf {usr}; mkdir -p {usr} {files}/home && cd {usr} && unzip -oq /sdcard/Download/assets-arm64-v8a.zip bootstrap.zip && unzip -oq bootstrap.zip && rm bootstrap.zip")
-    links = sh(f"cat {usr}/SYMLINKS.txt").splitlines()
-    script = "\n".join(f"mkdir -p '{usr}/{n.rsplit('/', 1)[0] if '/' in n else ''}'; ln -sf '{o}' '{usr}/{n}'" for o, n in (l.split("\u2190") for l in links if "\u2190" in l))
-    open("links.sh", "w").write(script)
-    adb("push", "links.sh", "/data/local/tmp/links.sh")
-    print(sh("sh /data/local/tmp/links.sh 2>&1 | tail -3"))
-    sh(f"chmod -R 755 {files}; chown -R {owner}:{owner} {files}; restorecon -R {files}")
-    env = f"HOME={files}/home PREFIX={usr} TMPDIR={usr}/tmp PATH={usr}/bin:/system/bin TERMUX__PREFIX={usr} TERMUX_APP__DATA_DIR=/data/data/{PKG}"
-    second = sh(f"find {usr}/etc/termux -name '*second-stage.sh'")
-    print("script:", second)
-    print(sh(f"cat {second}")[:7000])
-    app = lambda command, tail=40: print(f"$ {command}\n", sh(f"su {owner} sh -c '{env} {command}; echo exit $?' 2>&1 | tail -{tail}"), flush=True)
-    app(f"{usr}/bin/bash --version", 3)
-    app(f"{usr}/bin/dpkg --version", 3)
-    app(f"{usr}/bin/bash {second}", 60)
-    print("info scripts", sh(f"ls {usr}/var/lib/dpkg/info/*.postinst"))
-    app(f"{usr}/lib/jvm/java-21-openjdk/bin/java -version", 5)
-    app(f"{usr}/lib/jvm/java-21-openjdk/bin/java -Xint -version", 5)
-    print("tombstones", sh("ls -la /data/tombstones | tail -5; grep -hE '^(Cmdline|signal|Abort|pid)' /data/tombstones/tombstone_* 2>/dev/null | tail -20"))
-    print("env in the app:", sh(f"cat {usr}/etc/termux/termux.env 2>/dev/null | head -40"))
+DEMO = "/sdcard/CodeOnTheGoProjects/DailyNotes"
+SRC = "app/src/main/java/com/example/notes"
+FILES = {
+    "settings.gradle.kts": 'rootProject.name = "DailyNotes"\ninclude(":app")\n',
+    "build.gradle.kts": 'plugins {\n    id("com.android.application") version "8.11.0" apply false\n    id("org.jetbrains.kotlin.android") version "2.1.21" apply false\n}\n',
+    "app/build.gradle.kts": """plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.example.notes"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.example.notes"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }
+}
+""",
+    f"{SRC}/Note.kt": """package com.example.notes
+
+data class Note(
+    val id: Long,
+    val title: String,
+    val text: String,
+)
+""",
+    f"{SRC}/NoteStore.kt": """package com.example.notes
+
+/** Keeps the notes of the user, newest first. */
+class NoteStore {
+    private val notes = mutableListOf<Note>()
+
+    fun add(note: Note) {
+        notes.add(0, note)
+    }
+
+    fun remove(id: Long) {
+        notes.removeAll { it.id == id }
+    }
+
+    fun all(): List<Note> = notes.toList()
+}
+""",
+    f"{SRC}/MainActivity.kt": """package com.example.notes
+
+import android.app.Activity
+import android.os.Bundle
+import android.widget.ArrayAdapter
+import android.widget.ListView
+
+class MainActivity : Activity() {
+    private val store = NoteStore()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val list = ListView(this)
+        setContentView(list)
+
+        store.add(Note(1, "Shopping", "Milk, bread, mint"))
+        store.add(Note(2, "Ideas", "A search box for the notes"))
+
+        val titles = store.all().map { it.title }
+        list.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_list_item_1,
+            titles,
+        )
+    }
+}
+""",
+}
+GOAL = "Let people search their notes"
 
 
-def setup():
-    sh(f"am start -W -n {UI}.HubActivity"); time.sleep(6)
+class Demo(Model):
+    """Plays a small, plausible run, so that the screenshots show the real screens with readable content."""
+
+    def reply(self, role, done, request):
+        time.sleep(1)
+        if role == "planner":
+            task = lambda id, title, who, what, after=(): {"id": id, "title": title, "role": who, "instructions": what, "depends_on": list(after)}
+            return ("submit_plan", {"tasks": [
+                task("search", "Search notes by title and text", "DEVELOPER", f"Add search() to {SRC}/NoteStore.kt"),
+                task("tests", "Test the search", "QA", "Cover search() with unit tests", ["search"]),
+            ]})
+        if "Test the search" in json.dumps(request["messages"][:2]):
+            path = "app/src/test/java/com/example/notes/NoteStoreTest.kt"
+            content = """package com.example.notes
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class NoteStoreTest {
+    private val store = NoteStore().apply {
+        add(Note(1, "Shopping", "Milk and mint"))
+        add(Note(2, "Ideas", "A search box"))
+    }
+
+    @Test fun findsByTitleIgnoringCase() =
+        assertEquals(listOf(1L), store.search("shop").map { it.id })
+
+    @Test fun emptyQueryShowsEverything() =
+        assertEquals(2, store.search(" ").size)
+}
+"""
+            return ("write_file", {"path": path, "content": content}) if done == 0 else ("finish", {"summary": "Two unit tests cover the search.", "success": True})
+        if done == 0:
+            return ("read_file", {"path": f"{SRC}/NoteStore.kt"})
+        if done == 1:
+            old = "    fun all(): List<Note> = notes.toList()\n"
+            new = old + """
+    /** Notes whose title or text contains [query], ignoring case. */
+    fun search(query: String): List<Note> {
+        val wanted = query.trim()
+        if (wanted.isEmpty()) return all()
+        return notes.filter {
+            it.title.contains(wanted, ignoreCase = true) ||
+                it.text.contains(wanted, ignoreCase = true)
+        }
+    }
+"""
+            return ("edit_file", {"path": f"{SRC}/NoteStore.kt", "old_text": old, "new_text": new})
+        return ("finish", {"summary": "NoteStore.search() finds notes by title and text.", "success": True})
+
+
+def install():
+    adb("root"); time.sleep(3); adb("wait-for-device")
+    sh("settings put secure show_ime_with_hard_keyboard 0; settings put system screen_off_timeout 86400000")
+    print(adb("install", "-g", sys.argv[1]))
+    for op in ("REQUEST_INSTALL_PACKAGES", "SYSTEM_ALERT_WINDOW", "MANAGE_EXTERNAL_STORAGE"):
+        sh(f"appops set {PKG} {op} allow")
+    sh("mkdir -p /sdcard/Download; touch /sdcard/Download/S153.txt")
+    for name, content in FILES.items():
+        Path("demo", name).parent.mkdir(parents=True, exist_ok=True)
+        Path("demo", name).write_text(content)
+    sh("mkdir -p /sdcard/CodeOnTheGoProjects")
+    adb("push", "demo", DEMO)
+    adb("push", sys.argv[2], "/sdcard/Download/app-release.apk")
+    tidy()
+    server = ThreadingHTTPServer(("127.0.0.1", 8080), Demo)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    adb("reverse", "tcp:8080", "tcp:8080")
+    sh(f"am start -W -n {UI}.HubActivity"); time.sleep(8)
+
+
+def tidy():
+    """Full signal and battery, no notification icons, a fixed clock."""
+    sh("settings put global sysui_demo_allowed 1")
+    for c in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false"):
+        sh(f"am broadcast -a com.android.systemui.demo -e command {c}")
+
+
+def start_screen():
     sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --activity-clear-task -n {PKG}/.activities.SplashActivity"); time.sleep(10)
     shot("start")
-    tap(find(lambda n: (n.get("resource-id") or "").endswith("/next"))); time.sleep(3)
-    tap_text("Keep offline"); time.sleep(2)
-    shot("permissions")
-    say("PERMISSIONS", tree=True)
-    tap_text("Finish installation")
-    for i in range(60):
-        time.sleep(20)
-        now = resumed()
-        if i % 3 == 0:
-            say(f"SETUP {i * 20}s")
-        if i == 2:
-            shot("installing")
-        if "MainActivity" in now or any("Unable to install" in t for t in texts()):
-            break
-        if i == 1 and "Finish installation" in texts() and find(lambda n: n.get("text") == "Finish installation" and n.get("enabled") == "true", tries=1) is not None:
-            say("SETUP DID NOT START", tree=True)
-            tap_text("Finish installation")
-    if "MainActivity" not in resumed():
-        print("\n".join(l for l in sh("logcat -d").splitlines() if re.search(r"second.stage|ndk_transl|avc:.*(codeonthego|untrusted)|AssetsInst|TerminalInst|AppShell|binfmt|AssetsInstallation|Caused by", l))[-14000:])
-        diagnose()
-        shot("setup-failed")
-        raise SystemExit("setup did not finish")
+
+
+def home():
+    sh(f"am start -W --activity-clear-task -n {PKG}/.activities.MainActivity"); time.sleep(8)
     say("HOME", tree=True)
-    time.sleep(3)
     shot("home")
 
 
-def project():
-    tap_text("Create")
-    time.sleep(4)
-    say("TEMPLATES", tree=True)
-    shot("templates")
-    for name in ("Empty Activity", "Basic Activity", "Compose", "Empty"):
-        if tap_text(name, tries=1):
-            break
-    time.sleep(3)
-    say("DETAILS", tree=True)
-    shot("new-project")
-    for _ in range(6):
-        sh("input swipe 540 1600 540 500 250"); time.sleep(0.7)
-    finish = find(lambda n: (n.get("resource-id") or "").endswith("/finish") and n.get("enabled") == "true")
-    tap(finish)
-    for i in range(12):
-        time.sleep(5)
-        if "Editor" in resumed():
-            break
+def editor():
+    sh(f"am start -W -n {PKG}/.activities.editor.EditorActivityKt --es {sys.argv[3]} {DEMO}"); time.sleep(6)
     say("EDITOR", tree=True)
     shot("editor-first")
-    for i in range(75):
-        time.sleep(20)
-        seen = " | ".join(texts())
-        if i % 3 == 0:
-            print(f"@@SYNC {i * 20}s [{resumed()}] {seen[:700]}", flush=True)
-            print(sh("ps -A -o NAME,ARGS,RSS | grep -i java | head -5; free -m | sed -n 2p"), flush=True)
-        if i == 3:
-            shot("sync")
-        if "initialized" in seen.lower() or "failed" in seen.lower():
-            break
-    say("SYNCED", tree=True)
-    shot("editor")
+    for text in ("OK", "Got it", "Dismiss", "Close"):
+        tap_text(text, tries=1)
+    # The file tree is behind the button at the top left.
+    menu = find(lambda n: "navigation" in (n.get("content-desc") or "").lower() or "drawer" in (n.get("content-desc") or "").lower(), tries=2)
+    if menu is not None:
+        tap(menu); time.sleep(2)
+    say("DRAWER", tree=True)
+    shot("explorer")
+
+
+def provider():
+    sh(f"am start -W -n {UI}.AiSettingsActivity"); time.sleep(3)
+    tap(scroll_to("Anthropic")); tap(scroll_to("compatible")); time.sleep(1)
+    tap([n for n in nodes() if n.get("class") == "android.widget.EditText"][1])
+    sh(f"input text {Model.SECRET}")
+    tap(scroll_to("Save and test connection")); time.sleep(5)
+    tap(scroll_to("Not chosen")); tap(scroll_to("scripted-model", tries=2))
+
+
+def agents():
+    page = f"am start -W -n {UI}.AgentsActivity --es project {DEMO}"
+    sh(page); time.sleep(4)
+    tap([n for n in nodes() if n.get("class") == "android.widget.EditText"][0])
+    sh(f"input text '{GOAL.replace(' ', '%s')}'")
+    tap(scroll_to("Send project files to"))
+    sh("input swipe 540 900 540 1500 200"); time.sleep(1)
+    shot("agents-new")
+    tap(scroll_to("Start")); time.sleep(10)
+    shot("agents-review")
+    tap(scroll_to("Review changes")); time.sleep(3)
+    shot("review")
+    tap(scroll_to("Approve selected")); time.sleep(10)
+    sh(page); time.sleep(3)
+    tap(scroll_to("Review changes")); time.sleep(3)
+    shot("review-test")
+    tap(scroll_to("Approve selected")); time.sleep(8)
+    sh(page); time.sleep(3)
+    say("AGENTS DONE")
+    shot("agents-done")
+    print(sh(f"cat {DEMO}/{SRC}/NoteStore.kt; ls {DEMO}/app/src/test/java/com/example/notes"))
+
+
+def others():
+    for name, extra in (("HubActivity", ""), ("ReleaseActivity", "--es file /sdcard/Download/app-release.apk"), ("SdkActivity", "")):
+        sh(f"am start -W --activity-clear-task -n {UI}.{name} {extra}"); time.sleep(6)
+        say(name)
+        shot(name.removesuffix("Activity").lower())
+
+
+def arabic():
+    sh("setprop persist.sys.locale ar-MA; setprop ctl.restart zygote"); time.sleep(20)
+    adb("wait-for-device")
+    wait(lambda: sh("getprop sys.boot_completed") == "1" and "mCurrentFocus" in sh("dumpsys window"), 120); time.sleep(15)
+    tidy()
+    for name, extra in (("HubActivity", ""), ("AgentsActivity", f"--es project {DEMO}"), ("ReleaseActivity", "--es file /sdcard/Download/app-release.apk")):
+        sh(f"am start -W --activity-clear-task -n {UI}.{name} {extra}"); time.sleep(8)
+        say(name + " ar")
+        shot("ar-" + name.removesuffix("Activity").lower())
 
 
 def main():
-    for f in (install, setup, project):
+    for f in (install, start_screen, home, provider, agents, others, editor, arabic):
         step(f)
     print(crashes()[:6000])
-    print("\n".join(l for l in sh("logcat -d *:W").splitlines() if "warsha" in l.lower() or "Gradle" in l or "tooling" in l.lower())[-6000:])
 
 
 main()

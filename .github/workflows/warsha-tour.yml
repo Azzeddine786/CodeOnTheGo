@@ -1,6 +1,6 @@
 name: Warsha tour
 
-# Sets the newest APK up on an emulator with the real on-device tools and takes the screenshots of the README.
+# Takes the screenshots of the README with the newest APK on an emulator.
 
 on:
   push:
@@ -14,12 +14,7 @@ permissions:
 jobs:
   tour:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {apk: warsha-small-apk, api: 31}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -28,15 +23,14 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
           command -v convert || { sudo apt-get update -q && sudo apt-get install -yq imagemagick; }
 
-      - name: Fetch the newest APK and its tools
+      - name: Fetch the newest APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           run=$(gh run list --workflow warsha.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-          gh run download "$run" --name ${{ matrix.apk }} --dir apk
-          gh run download "$run" --name warsha-tools-arm64 --dir tools
+          gh run download "$run" --name warsha-small-apk --dir apk
           mv apk/*.apk app.apk
-          ls -l app.apk tools
+          ls -l app.apk
 
       - name: Allow hardware acceleration
         run: |
@@ -47,7 +41,7 @@ jobs:
       - name: Take the tour
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 31
           target: google_apis
           arch: x86_64
           profile: pixel_5
@@ -56,4 +50,4 @@ jobs:
           heap-size: 576M
           disk-size: 24G
           disable-animations: true
-          script: python3 scripts/warsha-tour.py app.apk tools/assets-arm64-v8a.zip
+          script: python3 scripts/warsha-tour.py app.apk app.apk PROJECT_PATH
