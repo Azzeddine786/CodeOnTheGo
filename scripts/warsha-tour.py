@@ -240,24 +240,55 @@ def start_screen():
     shot("start")
 
 
+def open_file():
+    """Walks the file tree to MainActivity.kt like a finger would."""
+    sh(f"am start -W -n {PKG}/.activities.editor.EditorActivityKt --es {sys.argv[3]} {DEMO}"); time.sleep(8)
+    tap_text("Open project menu"); time.sleep(3)
+    say("TREE", tree=True)
+    for name in ("app", "src", "main", "java", "com", "example", "notes"):
+        if any(t == "MainActivity.kt" for t in texts()):
+            break
+        n = next((n for n in nodes() if (n.get("text") or "") == name or (n.get("text") or "").endswith("." + name)), None)
+        if n is not None:
+            tap(n); time.sleep(1.5)
+    say("TREE OPEN")
+    shot("explorer")
+    tap_text("MainActivity.kt", tries=2); time.sleep(6)
+    say("FILE", tree=True)
+    shot("editor")
+    tap_text("Open project menu", tries=1)
+
+
+def project_hub():
+    sh(f"am start -W -n {UI}.HubActivity"); time.sleep(5)
+    say("HUB WITH PROJECT")
+    shot("hub-project")
+
+
+def dark():
+    sh("cmd uimode night yes"); time.sleep(4)
+    sh(f"am start -W -n {PKG}/.activities.editor.EditorActivityKt --es {sys.argv[3]} {DEMO}"); time.sleep(8)
+    say("DARK EDITOR")
+    shot("dark-editor")
+    for name, extra in (("HubActivity", ""), ("AgentsActivity", f"--es project {DEMO}")):
+        sh(f"am start -W -n {UI}.{name} {extra}"); time.sleep(6)
+        shot("dark-" + name.removesuffix("Activity").lower())
+    sh("cmd uimode night no"); time.sleep(4)
+
+
 def home():
-    sh(f"am start -W --activity-clear-task -n {PKG}/.activities.MainActivity"); time.sleep(8)
+    sh(f"am start -W -n {PKG}/.activities.editor.EditorActivityKt --es {sys.argv[3]} {DEMO}"); time.sleep(4)
+    for _ in range(4):
+        if "MainActivity" in resumed():
+            break
+        sh("input keyevent KEYCODE_BACK"); time.sleep(3)
+        say("BACK", tree=True)
+        for answer in ("Close without saving", "Close project", "Yes", "Close"):
+            if tap_text(answer, tries=1):
+                break
+        time.sleep(3)
     say("HOME", tree=True)
     shot("home")
-
-
-def editor():
-    sh(f"am start -W -n {PKG}/.activities.editor.EditorActivityKt --es {sys.argv[3]} {DEMO}"); time.sleep(6)
-    say("EDITOR", tree=True)
-    shot("editor-first")
-    for text in ("OK", "Got it", "Dismiss", "Close"):
-        tap_text(text, tries=1)
-    # The file tree is behind the button at the top left.
-    menu = find(lambda n: "navigation" in (n.get("content-desc") or "").lower() or "drawer" in (n.get("content-desc") or "").lower(), tries=2)
-    if menu is not None:
-        tap(menu); time.sleep(2)
-    say("DRAWER", tree=True)
-    shot("explorer")
 
 
 def provider():
@@ -311,7 +342,7 @@ def arabic():
 
 
 def main():
-    for f in (install, start_screen, home, provider, agents, others, editor, arabic):
+    for f in (install, start_screen, provider, agents, others, open_file, project_hub, dark, home, arabic):
         step(f)
     print(crashes()[:6000])
 
